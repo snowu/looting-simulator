@@ -133,7 +133,9 @@ describe('contracts', () => {
     while (c.kind !== 'deliver') c = generateContract(rng, 2);
     const stash = createContainer(0);
     expect(isComplete(c, stash)).toBe(false);
-    addItem(stash, makeMaterial(c.materialId!, c.qty!));
+    // New deliveries ask for a kind of material at a colour, not one material.
+    const mat = MATERIALS.find((m) => m.category === c.category && m.rarity === c.minRarity)!;
+    addItem(stash, makeMaterial(mat.id, c.qty!));
     expect(isComplete(c, stash)).toBe(true);
   });
 });

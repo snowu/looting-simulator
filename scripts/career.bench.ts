@@ -33,12 +33,12 @@ import { createRng } from '../src/core/rng';
 import { newGame, GameState } from '../src/state/game-state';
 import { META_UPGRADES, haggleLevel, metaLevel, nextCost } from '../src/systems/meta';
 import { endRun } from '../src/systems/run';
-import { itemBuyPrice, itemSellPrice, sellCommodity } from '../src/systems/market';
+import { itemBuyPrice, itemSellPrice, quoteSell, sellCommodity } from '../src/systems/market';
 import { FLASK_UPGRADE_COSTS } from '../src/systems/healing';
 import { identify, identifyCost, isTwoHanded, itemValue, repairCost, repairItem } from '../src/systems/items';
 import { equipFrom, wornFor } from '../src/systems/equip';
 import { addItem, removeItem, removeOf, countOf } from '../src/state/inventory';
-import { gearCandidates, gearPay, isComplete, MAX_ACCEPTED, turnIn } from '../src/systems/contracts';
+import { deliverCandidates, deliverPay, gearCandidates, gearPay, isComplete, MAX_ACCEPTED, reservedFor, turnIn } from '../src/systems/contracts';
 import { itemBase } from '../src/data/items';
 import { Item } from '../src/types';
 
@@ -62,6 +62,9 @@ interface Ledger {
   gearTurnIns: number;
   gearGold: number;
   gearSteps: number;
+  /** Colours above the ask across deliveries handed in. */
+  deliverSteps: number;
+  deliverTurnIns: number;
   trained: number;
 }
 
@@ -84,7 +87,7 @@ function wearable(it: Item): boolean {
 }
 
 function town(s: GameState): Ledger {
-  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, trained: 0 };
+  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, deliverSteps: 0, deliverTurnIns: 0, trained: 0 };
   const hag = haggleLevel(s.meta);
 
   // 1. Identify when it pays, when the piece might be an upgrade, or when it
@@ -115,9 +118,18 @@ function town(s: GameState): Ledger {
           return !best || gain > best.gain ? { it, gain } : best;
         }, null as { it: Item; gain: number } | null)?.it.uid
       : undefined;
+    // A delivery hands in the material whose pay beats its sale by most.
+    const matPick = c.kind === 'deliver'
+      ? deliverCandidates(c, s.stash).reduce((best, x) => {
+          const gain = deliverPay(c, x.materialId).gold - quoteSell(s.market, x.materialId, c.qty!, hag);
+          return !best || gain > best.gain ? { id: x.materialId, gain } : best;
+        }, null as { id: string; gain: number } | null)?.id
+      : undefined;
     const steps = pick ? gearPay(c, gearCandidates(c, s.stash).find((it) => it.uid === pick)!).steps : 0;
-    const paid = turnIn(s, c.id, pick);
+    if (matPick) l.deliverSteps += deliverPay(c, matPick).steps;
+    const paid = turnIn(s, c.id, pick ?? matPick);
     if (!paid) continue;
+    if (c.kind === 'deliver') l.deliverTurnIns++;
     if (c.kind === 'gear') {
       l.gearTurnIns++;
       l.gearGold += paid.gold;
@@ -147,8 +159,10 @@ function town(s: GameState): Ledger {
     }
   }
   const mats = [...new Set(s.stash.items.filter((it) => it.kind === 'material').map((it) => it.ref))];
+  // Reserves are read before anything sells, so one sale cannot shift another's.
+  const owedOf = new Map(mats.map((id) => [id, reservedFor(s.contracts, s.stash, id)]));
   for (const id of mats) {
-    const owed = s.contracts.filter((c) => c.accepted && c.kind === 'deliver' && c.materialId === id).reduce((n, c) => n + (c.qty ?? 0), 0);
+    const owed = owedOf.get(id) ?? 0;
     const qty = countOf(s.stash, 'material', id) - owed;
     if (qty <= 0 || !removeOf(s.stash, 'material', id, qty)) continue;
     const g = sellCommodity(s.market, id, qty, hag);
@@ -263,6 +277,8 @@ it('career report', () => {
   const kings = careers.map((c) => c.findIndex((r) => r.report.bossKilled));
   L.push(`first King kill: ${kings.filter((i) => i >= 0).length}/${CAREERS} careers` + (kings.some((i) => i >= 0) ? `, on delve ${kings.filter((i) => i >= 0).map((i) => i + 1).join(', ')}` : ''));
   const all = careers.flat();
+  const delIns = all.reduce((n, r) => n + r.ledger.deliverTurnIns, 0);
+  L.push(`deliveries handed in: ${delIns} (${(delIns / all.length).toFixed(2)} a delve), ${delIns ? (all.reduce((n, r) => n + r.ledger.deliverSteps, 0) / delIns).toFixed(2) : 0} colours above the ask`);
   const gearIns = all.reduce((n, r) => n + r.ledger.gearTurnIns, 0);
   const contractGold = all.reduce((n, r) => n + r.ledger.contracts, 0);
   const gearGold = all.reduce((n, r) => n + r.ledger.gearGold, 0);
