@@ -25,7 +25,7 @@ import {
   SHOP_CONSUMABLES,
   commodityTrend,
 } from '../systems/market';
-import { MAX_ACCEPTED, contractTitle, gearCandidates, isComplete } from '../systems/contracts';
+import { Contract, MAX_ACCEPTED, contractTitle, gearCandidates, gearPay, isComplete, isKeepsake, turnIn } from '../systems/contracts';
 import { BESTIARY_ORDER, bestiaryEntry, bestiaryProgress, isKnown, isSeen } from '../systems/bestiary';
 import { RELIC_ORDER, findRelic, forgetRelic, forgetRelicName, isFound, isNamed, nameRelic, relicProgress } from '../systems/relics';
 import { UniqueDef } from '../data/uniques';
@@ -149,6 +149,8 @@ export class Town {
   private descendOpen = false;
   /** Inscriptions picked in the oath reward pane, learned together on confirm. */
   private oathPicks: string[] = [];
+  /** The keepsake a gear contract is one tap away from taking, if any. Session only. */
+  private handInArmed: string | null = null;
   /** The item picked for each property on the Inscribe bench, by property id. */
   private inscribeTarget: Record<string, string> = {};
   private forgeRecipe = 'r_short_sword';
@@ -1424,13 +1426,14 @@ export class Town {
         { class: `contract frame${done ? ' gold done' : ''}` },
         h('div', { class: 'who', text: `${c.giver} · ${done ? 'waiting for you' : `${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left`}` }),
         h('div', { class: 'what', text: contractTitle(c) }),
-        h('div', { class: 'reward', text: `${gold(c.reward.gold)} · ✦ ${c.reward.renown}` }),
+        h('div', { class: 'reward', text: c.kind === 'gear' ? `From ${gold(c.reward.gold)} · ✦ ${c.reward.renown}, more for a better colour or quality` : `${gold(c.reward.gold)} · ✦ ${c.reward.renown}` }),
         c.accepted ? h('div', { class: done ? 'green-t' : 'dim', text: progress }) : null,
+        c.accepted && done && c.kind === 'gear' ? this.gearOffers(c) : null,
         h(
           'div',
           { class: 'row' },
           !c.accepted ? btn('Accept', () => { c.accepted = true; this.commit(); }, 'small', accepted >= MAX_ACCEPTED) : null,
-          c.accepted ? btn('Turn in', () => this.turnIn(c.id), 'small primary', !done) : null,
+          c.accepted && c.kind !== 'gear' ? btn('Turn in', () => this.turnIn(c.id), 'small primary', !done) : null,
           c.accepted ? btn('Abandon', () => { c.accepted = false; c.progress = 0; this.commit(); }, 'small') : null,
         ),
       );
@@ -1438,21 +1441,56 @@ export class Town {
     return h(
       'div',
       {},
-      h('p', { class: 'dim', style: 'margin-bottom:8px', text: `Up to ${MAX_ACCEPTED} contracts at a time. Slay and delve contracts only count once accepted. New work is posted each morning.` }),
+      h('p', { class: 'dim', style: 'margin-bottom:8px', text: `Up to ${MAX_ACCEPTED} contracts at a time. Slay and delve contracts only count once accepted. Gear contracts pay more for a better colour or quality: you choose what to hand in. New work is posted each morning.` }),
       h('div', { class: 'contracts' }, ...cards),
     );
   }
 
-  private turnIn(id: string): void {
+  /**
+   * The pieces a met gear contract would take, best pay first, each with what
+   * it pays. Inscribed, crafted and relic pieces ask for a second tap, since
+   * those are what a player is most likely to have meant to keep.
+   */
+  private gearOffers(c: Contract): HTMLElement {
+    const offers = gearCandidates(c, this.s.stash)
+      .map((it) => ({ it, pay: gearPay(c, it) }))
+      .sort((a, b) => b.pay.gold - a.pay.gold);
+    return h(
+      'div',
+      { class: 'offers' },
+      ...offers.map(({ it, pay }) => {
+        const keep = isKeepsake(it);
+        const armed = this.handInArmed === it.uid;
+        const why = it.uniqueId ? 'relic' : it.property ? 'inscribed' : 'crafted';
+        return h(
+          'div',
+          { class: 'offer row' },
+          itemSlot(it, { size: 32 }),
+          h('div', { class: 'grow' },
+            h('div', { style: `color:${rarityColor(it)}`, text: itemName(it) }),
+            h('div', { class: 'small gold-t', text: `${gold(pay.gold)} · ✦ ${pay.renown}${pay.steps ? ` (+${pay.steps} colour${pay.steps === 1 ? '' : 's'})` : ''}` }),
+            keep ? h('div', { class: 'small red-t', text: armed ? `Hand in your ${why} piece?` : `Your ${why} piece` }) : null,
+          ),
+          btn(armed ? 'Yes, hand in' : 'Hand in', () => {
+            if (keep && !armed) {
+              this.handInArmed = it.uid;
+              this.render();
+              return;
+            }
+            this.handInArmed = null;
+            this.turnIn(c.id, it.uid);
+          }, `small${keep && !armed ? '' : ' primary'}`),
+        );
+      }),
+    );
+  }
+
+  private turnIn(id: string, uid?: string): void {
     const s = this.s;
     const c = s.contracts.find((x) => x.id === id);
-    if (!c || !isComplete(c, s.stash)) return;
-    if (c.kind === 'deliver') removeOf(s.stash, 'material', c.materialId!, c.qty!);
-    if (c.kind === 'gear') removeItem(s.stash, gearCandidates(c, s.stash)[0].uid);
-    s.gold += c.reward.gold;
-    s.renown += c.reward.renown;
-    s.contracts = s.contracts.filter((x) => x !== c);
-    this.ctx.toast(`${c.giver} pays ${gold(c.reward.gold)} and speaks well of you (+${c.reward.renown} renown).`, '#e8b84a');
+    const paid = turnIn(s, id, uid);
+    if (!c || !paid) return;
+    this.ctx.toast(`${c.giver} pays ${gold(paid.gold)} and speaks well of you (+${paid.renown} renown).`, '#e8b84a');
     this.commit('gold');
   }
 

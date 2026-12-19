@@ -1516,9 +1516,11 @@ A contract you accepted and have already met **does not age**: it waits on the b
 | Kind | Ask | Reward |
 |---|---|---|
 | Deliver | N of a material within your depth range | `value × qty × 1.5–2.1` gold, 1–3 renown |
-| Gear | An item of a slot at a minimum rarity | `60 + 90 × rarity² + 20 × depth` gold, 1–4 renown |
+| Gear | An item of a slot at a minimum rarity | `(60 + 90 × rarity² + 20 × depth) × 1.5^steps × quality` gold, `1 + rarity + steps` renown, for the item you choose |
 | Slay | 3–7 of a monster (only counts once accepted) | `(hp × 0.9 + 8) × count` gold, 2 renown |
 | Delve | Reach a depth (only counts once accepted) | `80 × depth` gold, `3 + depth` renown |
+
+**Gear contracts pay for what you hand in** (`gearPay`, `RARITY_STEP_PAY`): `steps` is how many colours the item sits above the asked rarity, and `quality` is its roll (about 0.85–1.2). At the guild you choose which matching stash piece to hand in, and each shows its pay, best first; inscribed, crafted and relic pieces are listed but need a second tap. ×1.5 a step is set so that an item two colours above the ask pays about its market sale price (median sale prices, `itemValue × 0.5`: Uncommon 83g / Rare 167g at depth 3, Rare 270g / Epic 509g at depth 5), so handing in a better piece pays well without making the guild the best shop for great ones. Until 2026-12-19 a gear contract paid the posted reward whatever you handed in, and took the cheapest matching piece without asking.
 
 ---
 

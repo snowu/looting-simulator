@@ -1225,3 +1225,6 @@ body.touch .modal .btn.small { padding: 4px 12px; font-size: 19px; }
   .title-screen .btn { font-size: 18px; padding: 3px 8px; }
   .title-screen .slot-card > .btn { min-height: 28px; }
 }
+.contract .offers { display: flex; flex-direction: column; gap: 4px; }
+.contract .offer { gap: 8px; align-items: center; }
+.contract .offer .grow { flex: 1; min-width: 0; }

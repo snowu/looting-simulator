@@ -37,7 +37,7 @@ import { FLASK_UPGRADE_COSTS } from '../src/systems/healing';
 import { identify, identifyCost, isTwoHanded, itemValue, repairCost, repairItem } from '../src/systems/items';
 import { equipFrom, wornFor } from '../src/systems/equip';
 import { addItem, removeItem, removeOf, countOf } from '../src/state/inventory';
-import { gearCandidates, isComplete, MAX_ACCEPTED } from '../src/systems/contracts';
+import { gearCandidates, gearPay, isComplete, MAX_ACCEPTED, turnIn } from '../src/systems/contracts';
 import { itemBase } from '../src/data/items';
 import { Item } from '../src/types';
 
@@ -57,6 +57,10 @@ interface Ledger {
   bought: number;
   contracts: number;
   contractRenown: number;
+  /** Gear contracts handed in, their gold, and the colours above the ask. */
+  gearTurnIns: number;
+  gearGold: number;
+  gearSteps: number;
   trained: number;
 }
 
@@ -79,19 +83,29 @@ function wearable(it: Item): boolean {
 }
 
 function town(s: GameState): Ledger {
-  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, trained: 0 };
+  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, trained: 0 };
   const hag = haggleLevel(s.meta);
 
   // 1. Contracts: hand in what is done, then take what is posted.
   for (const c of [...s.contracts]) {
     if (!c.accepted || !isComplete(c, s.stash)) continue;
-    if (c.kind === 'deliver') removeOf(s.stash, 'material', c.materialId!, c.qty!);
-    if (c.kind === 'gear') removeItem(s.stash, gearCandidates(c, s.stash)[0].uid);
-    s.gold += c.reward.gold;
-    s.renown += c.reward.renown;
-    l.contracts += c.reward.gold;
-    l.contractRenown += c.reward.renown;
-    s.contracts = s.contracts.filter((x) => x !== c);
+    // A gear contract takes the piece whose pay beats its sale price by most.
+    const pick = c.kind === 'gear'
+      ? gearCandidates(c, s.stash).reduce((best, it) => {
+          const gain = gearPay(c, it).gold - itemSellPrice(s.market, it, hag);
+          return !best || gain > best.gain ? { it, gain } : best;
+        }, null as { it: Item; gain: number } | null)?.it.uid
+      : undefined;
+    const steps = pick ? gearPay(c, gearCandidates(c, s.stash).find((it) => it.uid === pick)!).steps : 0;
+    const paid = turnIn(s, c.id, pick);
+    if (!paid) continue;
+    if (c.kind === 'gear') {
+      l.gearTurnIns++;
+      l.gearGold += paid.gold;
+      l.gearSteps += steps;
+    }
+    l.contracts += paid.gold;
+    l.contractRenown += paid.renown;
   }
   for (const c of s.contracts) if (!c.accepted && s.contracts.filter((x) => x.accepted).length < MAX_ACCEPTED) c.accepted = true;
 
@@ -246,6 +260,11 @@ it('career report', () => {
   const kings = careers.map((c) => c.findIndex((r) => r.report.bossKilled));
   L.push(`first King kill: ${kings.filter((i) => i >= 0).length}/${CAREERS} careers` + (kings.some((i) => i >= 0) ? `, on delve ${kings.filter((i) => i >= 0).map((i) => i + 1).join(', ')}` : ''));
   const all = careers.flat();
+  const gearIns = all.reduce((n, r) => n + r.ledger.gearTurnIns, 0);
+  const contractGold = all.reduce((n, r) => n + r.ledger.contracts, 0);
+  const gearGold = all.reduce((n, r) => n + r.ledger.gearGold, 0);
+  L.push(`gear contracts handed in: ${gearIns} (${(gearIns / all.length).toFixed(2)} a delve), paying ${gearIns ? (gearGold / gearIns).toFixed(0) : 0}g each on average, ` +
+    `${gearIns ? (all.reduce((n, r) => n + r.ledger.gearSteps, 0) / gearIns).toFixed(2) : 0} colours above the ask; ${Math.round((gearGold / Math.max(1, contractGold)) * 100)}% of contract gold`);
   const timeouts = all.filter((r) => r.report.outcome === 'timeout').length;
   if (timeouts) L.push(`!! ${timeouts} of ${all.length} delves timed out (the bot stuck) and were settled as deaths.`);
   writeFileSync(OUT, L.join('\n') + '\n');
