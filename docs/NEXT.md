@@ -1235,7 +1235,7 @@ The user's idea, 2026-12-19: tie a quest to an item **colour** (rarity), and
 let a better item earn a bigger reward. Built as proposed below, at ×1.5 a
 colour; MECHANICS.md §12 has the numbers and the career bench run. The bench
 bot meets few gear contracts (16 in 320 delves), so it cannot say much about
-the pay. Still open: the questions at the end. As proposed:
+the pay. As proposed:
 
 - A gear contract names a slot and a colour, as today ("a Rare or better
   helmet"). At turn-in **you pick the item** from the matching ones in the
@@ -1248,12 +1248,17 @@ the pay. Still open: the questions at the end. As proposed:
   gold, so a fine piece is worth handing in rather than selling.
 - The card shows the pay for each candidate before you choose.
 
-Open: the multipliers (they should not out-pay selling the item at the
-market, or the guild becomes the best shop in town); whether deliver
-contracts get the same treatment through material tier; whether a contract
-could ask for an exact colour rather than "or better". Numbers go in
-MECHANICS.md §12 once built, and the career bench (`npm run playtest:career`)
-can check contract income per delve, today 10–30g.
+Settled 2026-12-19 (Patch 131):
+- **Deliveries too.** A delivery asks for a kind of material at a colour
+  ("3 Uncommon or better metal"); any qualifying material you hold enough of
+  counts, you choose which, and each colour above pays ×1.5 and +1 renown.
+- **No exact-colour asks.** The user found them limiting: contracts stay
+  "or better", and the pay already follows colour and, for gear, quality,
+  which the offer now shows beside the pay.
+- **The multipliers** stay under the market for a piece well above the ask:
+  gear two colours up pays about its sale price, a material one colour up
+  about its sale price (a colour is worth ~3× there). Career bench runs are
+  in MECHANICS.md §13, under the career bench.
 
 ## Combat & mechanics
 
