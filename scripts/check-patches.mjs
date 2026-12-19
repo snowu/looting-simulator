@@ -17,6 +17,8 @@ const SRC = new URL('../src/data/patches.ts', import.meta.url);
 
 // Commits that must never become patch notes. Short hash -> reason.
 const SKIP = {
+  '80b5309': 'balance harness and MECHANICS only: the career bench identifies for gear contracts',
+  'af0a578': 'Patch 129 text, a skip reason and NEXT.md only',
   '1329ff1': 'backlog design doc only (docs/NEXT.md)',
   '8eed0b3': 'MECHANICS only: records Patch 124',
   '68b015e': 'tests and tooling only: the simulation fuzzer (#126)',

@@ -1216,11 +1216,9 @@ before it is built. **Tick items off here in the commit that builds them.**
 - [x] **A finished contract can vanish unpaid.** Fixed 2026-12-19 (Patch 129):
   an accepted contract that is already met no longer ages, and the board
   says it is waiting for you. `contract-expiry.test.ts`.
-- [ ] **A gear contract chooses which item it takes.** Turn-in removes the
-  cheapest matching stash item without asking, and `gearCandidates` does not
-  skip inscribed, crafted or bespoke-legendary pieces. Not reproduced as a
-  loss yet, but it is how a quest can eat an item you meant to keep. To be
-  solved by the quest rework below (the player picks the item).
+- [x] **A gear contract chooses which item it takes.** Fixed by the quest
+  rework (Patch 130): you pick, and inscribed, crafted and relic pieces need
+  a second tap.
 - [x] **Leech heals on a blow that did nothing.** Fixed 2026-12-19 (Patch 129):
   every leech site goes through `leech` in `src/world/vitals.ts`, which
   leeches off `min(damage, health the monster had)` and nothing at 0.
@@ -1231,10 +1229,13 @@ before it is built. **Tick items off here in the commit that builds them.**
   whole through a town-portal trip and the save. Needs the user's steps to
   reproduce before anything is changed.
 
-## Quest rework: the item's colour and quality set the pay
+## Quest rework: the item's colour and quality set the pay — **BUILT 2026-12-19 (Patch 130)**
 
 The user's idea, 2026-12-19: tie a quest to an item **colour** (rarity), and
-let a better item earn a bigger reward. A proposal, not yet agreed:
+let a better item earn a bigger reward. Built as proposed below, at ×1.5 a
+colour; MECHANICS.md §12 has the numbers and the career bench run. The bench
+bot meets few gear contracts (16 in 320 delves), so it cannot say much about
+the pay. Still open: the questions at the end. As proposed:
 
 - A gear contract names a slot and a colour, as today ("a Rare or better
   helmet"). At turn-in **you pick the item** from the matching ones in the
