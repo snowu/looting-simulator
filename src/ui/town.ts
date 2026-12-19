@@ -1422,7 +1422,7 @@ export class Town {
       return h(
         'div',
         { class: `contract frame${done ? ' gold done' : ''}` },
-        h('div', { class: 'who', text: `${c.giver} · ${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left` }),
+        h('div', { class: 'who', text: `${c.giver} · ${done ? 'waiting for you' : `${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left`}` }),
         h('div', { class: 'what', text: contractTitle(c) }),
         h('div', { class: 'reward', text: `${gold(c.reward.gold)} · ✦ ${c.reward.renown}` }),
         c.accepted ? h('div', { class: done ? 'green-t' : 'dim', text: progress }) : null,

@@ -212,7 +212,7 @@ export function endRun(state: GameState, outcome: 'dead' | 'extracted'): RunSumm
   if (dayTurned) {
     const dayRng = createRng(randomSeed());
     advanceDay(state.market, dayRng, state.lifetime.bestDepth, state.recipeRanks);
-    state.contracts = refreshContracts(state.contracts, dayRng, Math.max(1, state.lifetime.bestDepth));
+    state.contracts = refreshContracts(state.contracts, dayRng, Math.max(1, state.lifetime.bestDepth), state.stash);
   }
   return summary;
 }

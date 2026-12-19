@@ -90,9 +90,20 @@ export function generateContract(rng: Rng, bestDepth: number): Contract {
   }
 }
 
-/** Daily tick: age contracts, drop expired ones, top the board back up. */
-export function refreshContracts(list: Contract[], rng: Rng, bestDepth: number): Contract[] {
-  const kept = list.map((c) => ({ ...c, daysLeft: c.daysLeft - 1 })).filter((c) => c.daysLeft > 0);
+/**
+ * Daily tick: age contracts, drop expired ones, top the board back up.
+ *
+ * A contract you accepted and have already met does not age: it waits on the
+ * board until you turn it in. The day turns as a delve ends, which is exactly
+ * when slay and delve contracts get met, so until 2026-12-19 one with a day
+ * left expired in the same breath it was finished, before you reached the
+ * guild. `stash` decides whether a deliver or gear contract is met; without
+ * one only kills and depth count.
+ */
+export function refreshContracts(list: Contract[], rng: Rng, bestDepth: number, stash?: Container): Contract[] {
+  const held = stash ?? { capacity: 0, items: [] };
+  const met = (c: Contract) => c.accepted && isComplete(c, held);
+  const kept = list.map((c) => (met(c) ? c : { ...c, daysLeft: c.daysLeft - 1 })).filter((c) => c.daysLeft > 0);
   while (kept.length < BOARD_SIZE) kept.push(generateContract(rng, bestDepth));
   return kept;
 }

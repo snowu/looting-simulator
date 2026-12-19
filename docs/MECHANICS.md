@@ -79,7 +79,7 @@ A volley can lose up to two closely stacked bolts to one timed parry; the follow
 
 *Files: `src/world/world.ts` — `PARRY_WINDOW`, `CONDUIT_PARRY_WINDOW`, `PARRY_COOLDOWN`, `PARRY_GRACE`, `PARRY_VULN_MULT`; `src/world/combat.ts` — `MELEE_PARRY_SPLASH_STUN`, `PARRY_STUN`, `parries`; `src/data/difficulty.ts` — `parryGrace`*
 
-**Life leech:** heals `damage × leech%` on every hit that lands, including a blow a raised shield chips. Every leech heal passes through `heal` (`src/world/vitals.ts`), so Eulogy Plate's half, Last Flask and the difficulty's `playerHealing` apply.
+**Life leech:** heals `leech%` of the health a blow actually took, on every hit that lands, including a blow a raised shield chips (`leech` in `src/world/vitals.ts`). A killing blow counts only what the monster had left, and a blow that took nothing heals nothing; otherwise at least 1. Until 2026-12-19 overkill counted whole and every hit healed at least 1, even at 0 damage. Every leech heal passes through `heal` (`src/world/vitals.ts`), so Eulogy Plate's half, Last Flask and the difficulty's `playerHealing` apply.
 
 ---
 
@@ -1510,6 +1510,8 @@ One or two run at a time, announced the day before as a rumour.
 ## 12. Contracts
 
 *File: `src/systems/contracts.ts`* — a board of 5, at most 3 accepted at once, 3–6 days to run (delve 4–7).
+
+A contract you accepted and have already met **does not age**: it waits on the board ("waiting for you") until you turn it in. The day turns as a delve ends, which is exactly when slay and delve contracts get met, so until 2026-12-19 one on its last day expired before you reached the guild. Deliver and gear contracts count as met when the stash holds the goods at the moment the day turns.
 
 | Kind | Ask | Reward |
 |---|---|---|

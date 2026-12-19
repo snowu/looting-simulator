@@ -44,6 +44,18 @@ export function heal(w: World, amount: number, source?: 'food' | 'leech'): numbe
 }
 
 /**
+ * Life leech off one blow: `pct`% of the health the blow actually took. A hit
+ * past what the monster had left only leeches what it had, and a blow that
+ * took nothing (fully resisted, or swung with no power) leeches nothing.
+ * Until 2026-12-19 every hit healed at least 1, and overkill counted whole.
+ */
+export function leech(w: World, pct: number, dealt: number, hpBefore: number): void {
+  const taken = Math.min(dealt, Math.max(0, hpBefore));
+  if (pct <= 0 || taken <= 0) return;
+  heal(w, Math.max(1, Math.round((taken * pct) / 100)), 'leech');
+}
+
+/**
  * Wear a piece of equipment and say something only when it crosses a line:
  * once when it is nearly gone, once when it goes. A message per swing would
  * be noise, and noise is how a player learns to stop reading the log.
