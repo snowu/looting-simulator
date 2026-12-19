@@ -1198,3 +1198,103 @@ chance (user, 2026-10-11):
 
 After battlemage step 2: the rites reuse its machinery (burn, chill, penguin,
 sanctified remains), and with more spells the button path is settled first.
+
+---
+
+# 7. The user's backlog — **LISTED 2026-12-19**
+
+The user's own notes, checked against the code on 2026-12-19 (up to PR #138).
+Only what is not built, or only partly built, is listed. Already built and left
+off: arrow parries, the healing rework (#122), burrowers, mimics, the sealed
+throne door, affixes, the Big Toe, the Pasture (cow, upside down), the Silent
+Picture (retro), Hardcore, crafting depth, the Settings menu, the reorderable
+quick bar. None of this is designed yet: each item needs its decisions made
+before it is built. **Tick items off here in the commit that builds them.**
+
+## Bugs
+
+- [ ] **A finished contract can vanish unpaid.** `endRun` turns the day and
+  `refreshContracts` ages *accepted* contracts too, before you reach the guild.
+  A slay or delve contract with one day left that you complete on the delve is
+  dropped the moment you get home (reproduced 2026-12-19: complete before home,
+  gone after, 0 gold). Fix: don't expire a complete contract, or don't age
+  accepted ones until you have had a chance to turn in.
+- [ ] **A gear contract chooses which item it takes.** Turn-in removes the
+  cheapest matching stash item without asking, and `gearCandidates` does not
+  skip inscribed, crafted or bespoke-legendary pieces. Not reproduced as a
+  loss yet, but it is how a quest can eat an item you meant to keep. Fix: let
+  the player pick, or skip anything inscribed or unique.
+- [ ] **Leech heals on a blow that did nothing.** Every leech site rounds up
+  with `Math.max(1, …)`, so a 0-damage hit still heals 1 (melee, spells and
+  thrown; the shield chip already guards `dmg > 0`). It also leeches off
+  overkill: a 1 hp rat hit for 20 heals 10% of 20. Fix: leech on
+  `min(damage, hp before the hit)` and skip it at 0. (The other leech bug,
+  shield chips skipping `heal()`, was #122 and is fixed.)
+- [ ] **Portal spawns already looted — not reproduced.** The known case, the
+  King's hoard landing under his exit portal where it could not be reached,
+  was fixed on 2026-09-16 and is covered by `portal.test.ts`. Floors are kept
+  whole through a town-portal trip and the save. Needs the user's steps to
+  reproduce before anything is changed.
+
+## Combat & mechanics
+
+- [ ] Different attack animations for the player's own swings (monsters
+  already have wind-ups, feints and combos).
+- [ ] A Dark Souls-style dodge roll (today there is only the sidestep).
+- [ ] Sneak mode, with critical-strike modifiers on an unaware target.
+- [ ] Double parry: a second, shorter window. (Arrow parries exist; a conduit
+  in the offhand already parries on a tighter 0.13s window.)
+- [ ] A damage-reduction talent. There is no talent system; decide whether it
+  is a meta upgrade, a property or a new tree.
+- [ ] An AOE pushback ability on a 2-minute cooldown.
+- [ ] Fewer, or weaker, AOE spells. Note that the rites went the other way
+  (Meteor is repeatable for two charges): decide which way to go.
+- [ ] The swing's hitbox on the weapon itself, rather than reach by tile.
+- [ ] Spells tied to weapon types (today a Wand or Rod casts, whatever the
+  main-hand weapon).
+- [ ] Rework durability: it wears too fast and feels pointless. Wear and forge
+  repairs exist; the complaint is about the feel.
+
+## Enemies & bosses
+
+- [ ] The Rat King.
+- [ ] An unkillable demon (to run from, not to fight).
+- [ ] Rework the King's phase 2 modifiers.
+
+## Items, weapons & gear
+
+- [ ] More weapon variety.
+- [ ] Effects tied to quality tiers (materials are T1–T5; affixes do not yet
+  follow the tier).
+- [ ] Visual effects on legendary weapons.
+- [ ] Heavy armour, and more gear slots (9 today).
+- [ ] Easter-egg items: Scopetto del Cesso (toilet-brush weapon), Rat Hat,
+  Black Hat, a pudding beside the existing Pizza slice, and an easter-egg
+  legendary weapon.
+
+## Levels & world
+
+- [ ] More traps.
+- [ ] More secret rooms, including ones opened by a torch or a proc.
+- [ ] The cow level's reward, unlocking a level 21.
+- [ ] A secret Bath and Kitchen level.
+- [ ] A Frost Vault level, sludge and hazards over the whole floor (the
+  Frozen Road and ice already exist to build on).
+
+## Economy, progression & modes
+
+- [ ] Balance gold income.
+- [ ] A healer in the market who lifts curses (today only a Font in the
+  dungeon does).
+- [ ] Rebalance market rarity through the same healer.
+- [ ] Spend gold after a death to recover lost gear (the grave and the Soul
+  Pouch exist; paying for it does not).
+- [ ] Slow down mid-game progression.
+- [ ] Harder early floors.
+
+## UI & quality of life
+
+- [ ] Rebindable hotkeys (1–4 already use the quick slots).
+- [ ] Intro and lore books.
+- [ ] Auto-shop prompts.
+- [ ] More tracer and scope visuals.
