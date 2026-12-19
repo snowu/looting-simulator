@@ -74,3 +74,37 @@ describe('Normal\'s rest mending', () => {
     expect(Math.abs(half - full / 2)).toBeLessThanOrEqual(1);
   });
 });
+
+describe('leech counts only the health a blow took', () => {
+  function swingAt(hp: number, attackPower?: number): { healed: number; took: number } {
+    const w = arena('hard', 3);
+    const t = w.frontTile(1);
+    const e = createEnemy(enemyDef('rat'), t.x, t.y, turnAround(w.player.facing), 'rat', 1);
+    e.hp = hp;
+    w.floor.enemies.push(e);
+    w.derived.stats.leech = 50;
+    w.derived.traits.healing = 1;
+    w.player.hp = 1;
+    if (attackPower !== undefined) w.anim.attackPower = attackPower;
+    Combat.hitEnemy(w, e, true);
+    return { healed: w.player.hp - 1, took: hp - Math.max(0, e.hp) };
+  }
+
+  it('a killing blow leeches off what the monster had left, not the overkill', () => {
+    const { healed, took } = swingAt(2);
+    expect(took).toBe(2);
+    expect(healed).toBe(1); // 50% of 2, not 50% of the whole swing
+  });
+
+  it('a blow that took nothing heals nothing', () => {
+    const { healed, took } = swingAt(999, 0);
+    expect(took).toBe(0);
+    expect(healed).toBe(0);
+  });
+
+  it('an ordinary hit still leeches its share', () => {
+    const { healed, took } = swingAt(999);
+    expect(took).toBeGreaterThan(1);
+    expect(healed).toBe(Math.max(1, Math.round(took * 0.5)));
+  });
+});

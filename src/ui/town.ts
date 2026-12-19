@@ -25,7 +25,7 @@ import {
   SHOP_CONSUMABLES,
   commodityTrend,
 } from '../systems/market';
-import { MAX_ACCEPTED, contractTitle, gearCandidates, isComplete } from '../systems/contracts';
+import { Contract, MAX_ACCEPTED, RARITY_STEP_PAY, contractTitle, deliverCandidates, deliverPay, gearCandidates, gearPay, isComplete, isKeepsake, reservedFor, turnIn } from '../systems/contracts';
 import { BESTIARY_ORDER, bestiaryEntry, bestiaryProgress, isKnown, isSeen } from '../systems/bestiary';
 import { RELIC_ORDER, findRelic, forgetRelic, forgetRelicName, isFound, isNamed, nameRelic, relicProgress } from '../systems/relics';
 import { UniqueDef } from '../data/uniques';
@@ -149,6 +149,8 @@ export class Town {
   private descendOpen = false;
   /** Inscriptions picked in the oath reward pane, learned together on confirm. */
   private oathPicks: string[] = [];
+  /** The keepsake a gear contract is one tap away from taking, if any. Session only. */
+  private handInArmed: string | null = null;
   /** The item picked for each property on the Inscribe bench, by property id. */
   private inscribeTarget: Record<string, string> = {};
   private forgeRecipe = 'r_short_sword';
@@ -381,9 +383,7 @@ export class Town {
         const ev = eventMultiplier(m, { materialId: mat.id });
         const trendEl = h('span', { class: trend > 2 ? 'up' : trend < -2 ? 'down' : 'dim', text: trend > 2 ? '▲' : trend < -2 ? '▼' : '–' });
         const trendCell = h('td', { class: 'col-trend' }, h('div', { class: 'row', style: 'gap:4px' }, trendEl, insider ? h('span', { class: 'small', text: `${trend > 0 ? '+' : ''}${trend}%` }) : null, insider ? sparkline(c.history, 70, 18, ev > 1 ? '#e8b84a' : ev < 1 ? '#d0443a' : '#8a7f6e') : null));
-        const questRequired = s.contracts
-          .filter((c) => c.accepted && c.kind === 'deliver' && c.materialId === mat.id)
-          .reduce((n, c) => n + (c.qty ?? 0), 0);
+        const questRequired = reservedFor(s.contracts, s.stash, mat.id);
         const questShortfall = Math.max(0, questRequired - owned);
         const questLabel = questRequired ? `Quest: ${owned}/${questRequired}${questShortfall ? ` · need ${questShortfall} more` : ' · ready to deliver'}` : '';
         const icon = itemSlot({ uid: mat.id, kind: 'material', ref: mat.id, qty: 1 }, { size: 32, tip: () => itemTooltip({ uid: '', kind: 'material', ref: mat.id, qty: Math.max(1, owned) }, { price: { label: 'Sells for', value: sell } }) + (questRequired ? `<div class="tt-warn">${questLabel}</div>` : '') });
@@ -562,7 +562,7 @@ export class Town {
   /** Valuables available to sell after reserving accepted delivery contracts. */
   private valuablesOwned(): { id: string; qty: number }[] {
     return MATERIALS.filter((x) => x.category === 'valuable')
-      .map((mat) => ({ id: mat.id, qty: Math.max(0, countOf(this.s.stash, 'material', mat.id) - this.s.contracts.filter((c) => c.accepted && c.kind === 'deliver' && c.materialId === mat.id).reduce((n, c) => n + (c.qty ?? 0), 0)) }))
+      .map((mat) => ({ id: mat.id, qty: Math.max(0, countOf(this.s.stash, 'material', mat.id) - reservedFor(this.s.contracts, this.s.stash, mat.id)) }))
       .filter((v) => v.qty > 0);
   }
 
@@ -1415,22 +1415,26 @@ export class Town {
     const cards = s.contracts.map((c) => {
       const done = c.accepted && isComplete(c, s.stash);
       let progress = '';
-      if (c.kind === 'deliver') progress = `You have ${countOf(s.stash, 'material', c.materialId!)}/${c.qty}`;
+      if (c.kind === 'deliver') progress = c.category
+        ? (done ? `${deliverCandidates(c, s.stash).length} suitable in stash` : `Most you hold of one: ${this.mostHeld(c)}/${c.qty}`)
+        : `You have ${countOf(s.stash, 'material', c.materialId!)}/${c.qty}`;
       if (c.kind === 'gear') progress = `${gearCandidates(c, s.stash).length} suitable in stash`;
       if (c.kind === 'slay') progress = `${c.progress}/${c.count} slain`;
       if (c.kind === 'delve') progress = `Deepest this contract: ${c.progress}`;
       return h(
         'div',
         { class: `contract frame${done ? ' gold done' : ''}` },
-        h('div', { class: 'who', text: `${c.giver} · ${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left` }),
+        h('div', { class: 'who', text: `${c.giver} · ${done ? 'waiting for you' : `${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left`}` }),
         h('div', { class: 'what', text: contractTitle(c) }),
-        h('div', { class: 'reward', text: `${gold(c.reward.gold)} · ✦ ${c.reward.renown}` }),
+        h('div', { class: 'reward', text: c.kind === 'gear' ? `From ${gold(c.reward.gold)} · ✦ ${c.reward.renown}, more for a better colour or quality` : c.kind === 'deliver' && c.category ? `From ${gold(c.reward.gold)} · ✦ ${c.reward.renown}, more for a better colour` : `${gold(c.reward.gold)} · ✦ ${c.reward.renown}` }),
         c.accepted ? h('div', { class: done ? 'green-t' : 'dim', text: progress }) : null,
+        c.accepted && done && c.kind === 'gear' ? this.gearOffers(c) : null,
+        c.accepted && done && c.kind === 'deliver' && c.category ? this.deliverOffers(c) : null,
         h(
           'div',
           { class: 'row' },
           !c.accepted ? btn('Accept', () => { c.accepted = true; this.commit(); }, 'small', accepted >= MAX_ACCEPTED) : null,
-          c.accepted ? btn('Turn in', () => this.turnIn(c.id), 'small primary', !done) : null,
+          c.accepted && c.kind !== 'gear' && !(c.kind === 'deliver' && c.category && done) ? btn('Turn in', () => this.turnIn(c.id), 'small primary', !done) : null,
           c.accepted ? btn('Abandon', () => { c.accepted = false; c.progress = 0; this.commit(); }, 'small') : null,
         ),
       );
@@ -1438,21 +1442,88 @@ export class Town {
     return h(
       'div',
       {},
-      h('p', { class: 'dim', style: 'margin-bottom:8px', text: `Up to ${MAX_ACCEPTED} contracts at a time. Slay and delve contracts only count once accepted. New work is posted each morning.` }),
+      h('p', { class: 'dim', style: 'margin-bottom:8px', text: `Up to ${MAX_ACCEPTED} contracts at a time. Slay and delve contracts only count once accepted. Gear and delivery contracts pay more for a better colour, and gear for a finer piece: you choose what to hand in. New work is posted each morning.` }),
       h('div', { class: 'contracts' }, ...cards),
     );
   }
 
-  private turnIn(id: string): void {
+  /**
+   * The pieces a met gear contract would take, best pay first, each with what
+   * it pays. Inscribed, crafted and relic pieces ask for a second tap, since
+   * those are what a player is most likely to have meant to keep.
+   */
+  private gearOffers(c: Contract): HTMLElement {
+    const offers = gearCandidates(c, this.s.stash)
+      .map((it) => ({ it, pay: gearPay(c, it) }))
+      .sort((a, b) => b.pay.gold - a.pay.gold);
+    return h(
+      'div',
+      { class: 'offers' },
+      ...offers.map(({ it, pay }) => {
+        const keep = isKeepsake(it);
+        const armed = this.handInArmed === it.uid;
+        const why = it.uniqueId ? 'relic' : it.property ? 'inscribed' : 'crafted';
+        return h(
+          'div',
+          { class: 'offer row' },
+          itemSlot(it, { size: 32 }),
+          h('div', { class: 'grow' },
+            h('div', { style: `color:${rarityColor(it)}`, text: itemName(it) }),
+            h('div', { class: 'small gold-t', text: `${gold(pay.gold)} · ✦ ${pay.renown}` }),
+            h('div', { class: 'small dim', text: payWhy(pay.steps, it.quality ?? 1) }),
+            keep ? h('div', { class: 'small red-t', text: armed ? `Hand in your ${why} piece?` : `Your ${why} piece` }) : null,
+            btn(armed ? 'Yes, hand in' : 'Hand in', () => {
+              if (keep && !armed) {
+                this.handInArmed = it.uid;
+                this.render();
+                return;
+              }
+              this.handInArmed = null;
+              this.turnIn(c.id, it.uid);
+            }, `small${keep && !armed ? '' : ' primary'}`),
+          ),
+        );
+      }),
+    );
+  }
+
+  /** The materials a met category delivery could take, best pay first. */
+  private deliverOffers(c: Contract): HTMLElement {
+    const offers = deliverCandidates(c, this.s.stash)
+      .map((x) => ({ ...x, pay: deliverPay(c, x.materialId) }))
+      .sort((a, b) => b.pay.gold - a.pay.gold);
+    return h(
+      'div',
+      { class: 'offers' },
+      ...offers.map(({ materialId, owned, pay }) => {
+        const mat = material(materialId);
+        return h(
+          'div',
+          { class: 'offer row' },
+          itemSlot({ uid: materialId, kind: 'material', ref: materialId, qty: owned }, { size: 32 }),
+          h('div', { class: 'grow' },
+            h('div', { style: `color:${RARITY_COLORS[mat.rarity]}`, text: `${c.qty} × ${mat.name}` }),
+            h('div', { class: 'small gold-t', text: `${gold(pay.gold)} · ✦ ${pay.renown}` }),
+            pay.steps ? h('div', { class: 'small dim', text: payWhy(pay.steps) }) : null,
+            btn('Hand in', () => this.turnIn(c.id, materialId), 'small primary'),
+          ),
+        );
+      }),
+    );
+  }
+
+  /** The most of any one qualifying material held, for a delivery not yet met. */
+  private mostHeld(c: Contract): number {
+    return MATERIALS.filter((m) => m.category === c.category && RARITY_ORDER[m.rarity] >= RARITY_ORDER[c.minRarity ?? Rarity.Common])
+      .reduce((n, m) => Math.max(n, countOf(this.s.stash, 'material', m.id)), 0);
+  }
+
+  private turnIn(id: string, pick?: string): void {
     const s = this.s;
     const c = s.contracts.find((x) => x.id === id);
-    if (!c || !isComplete(c, s.stash)) return;
-    if (c.kind === 'deliver') removeOf(s.stash, 'material', c.materialId!, c.qty!);
-    if (c.kind === 'gear') removeItem(s.stash, gearCandidates(c, s.stash)[0].uid);
-    s.gold += c.reward.gold;
-    s.renown += c.reward.renown;
-    s.contracts = s.contracts.filter((x) => x !== c);
-    this.ctx.toast(`${c.giver} pays ${gold(c.reward.gold)} and speaks well of you (+${c.reward.renown} renown).`, '#e8b84a');
+    const paid = turnIn(s, id, pick);
+    if (!c || !paid) return;
+    this.ctx.toast(`${c.giver} pays ${gold(paid.gold)} and speaks well of you (+${paid.renown} renown).`, '#e8b84a');
     this.commit('gold');
   }
 
@@ -1950,4 +2021,12 @@ export class Town {
       ),
     );
   }
+}
+
+/** Why a contract offer pays what it does: colours above the ask, and a gear piece's quality. */
+function payWhy(steps: number, quality?: number): string {
+  const parts: string[] = [];
+  if (steps) parts.push(`+${steps} colour${steps === 1 ? '' : 's'} ×${Math.pow(RARITY_STEP_PAY, steps).toFixed(2).replace(/0$/, '')}`);
+  if (quality !== undefined) parts.push(`quality ${Math.round(quality * 100)}%`);
+  return parts.join(' · ');
 }

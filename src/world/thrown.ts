@@ -190,13 +190,14 @@ export function thrownHit(w: World, pr: Projectile, e: EnemyState): void {
     return;
   }
   const hit = playerHitsEnemy(w.rng, player, pr.damage, def, defensePower(e.power) * w.diff.enemyDefense);
+  const hpBefore = e.hp;
   w.hurt(e, hit.damage, hit.crit ? `${hit.damage}!` : `${hit.damage}`, hit.crit ? '#ffe040' : hit.effective === 'weak' ? '#ff9a40' : hit.effective === 'resist' ? '#9a9aa8' : '#ffffff');
   e.alert = 8;
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;
   recordDamageDealt(w.state.bestiary, def.id, hit.damage);
   w.sfx(hit.crit ? 'crit' : 'hit', e.x, e.y);
-  if (player.stats.leech > 0) Vitals.heal(w, Math.max(1, Math.round(hit.damage * player.stats.leech / 100)), 'leech');
+  Vitals.leech(w, player.stats.leech, hit.damage, hpBefore);
   wearThrown(w, pr.weaponUid);
   if (e.hp <= 0) Combat.killEnemy(w, e);
   else Hazards.slip(w, e);

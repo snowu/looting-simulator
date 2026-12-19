@@ -1198,3 +1198,127 @@ chance (user, 2026-10-11):
 
 After battlemage step 2: the rites reuse its machinery (burn, chill, penguin,
 sanctified remains), and with more spells the button path is settled first.
+
+---
+
+# 7. The user's backlog — **LISTED 2026-12-19**
+
+The user's own notes, checked against the code on 2026-12-19 (up to PR #138).
+Only what is not built, or only partly built, is listed. Already built and left
+off: arrow parries, the healing rework (#122), burrowers, mimics, the sealed
+throne door, affixes, the Big Toe, the Pasture (cow, upside down), the Silent
+Picture (retro), Hardcore, crafting depth, the Settings menu, the reorderable
+quick bar. None of this is designed yet: each item needs its decisions made
+before it is built. **Tick items off here in the commit that builds them.**
+
+## Bugs
+
+- [x] **A finished contract can vanish unpaid.** Fixed 2026-12-19 (Patch 129):
+  an accepted contract that is already met no longer ages, and the board
+  says it is waiting for you. `contract-expiry.test.ts`.
+- [x] **A gear contract chooses which item it takes.** Fixed by the quest
+  rework (Patch 130): you pick, and inscribed, crafted and relic pieces need
+  a second tap.
+- [x] **Leech heals on a blow that did nothing.** Fixed 2026-12-19 (Patch 129):
+  every leech site goes through `leech` in `src/world/vitals.ts`, which
+  leeches off `min(damage, health the monster had)` and nothing at 0.
+  Tests in `heal-routes.test.ts`.
+- [ ] **Portal spawns already looted — not reproduced.** The known case, the
+  King's hoard landing under his exit portal where it could not be reached,
+  was fixed on 2026-09-16 and is covered by `portal.test.ts`. Floors are kept
+  whole through a town-portal trip and the save. Needs the user's steps to
+  reproduce before anything is changed.
+
+## Quest rework: the item's colour and quality set the pay — **BUILT 2026-12-19 (Patch 130)**
+
+The user's idea, 2026-12-19: tie a quest to an item **colour** (rarity), and
+let a better item earn a bigger reward. Built as proposed below, at ×1.5 a
+colour; MECHANICS.md §12 has the numbers and the career bench run. The bench
+bot meets few gear contracts (16 in 320 delves), so it cannot say much about
+the pay. As proposed:
+
+- A gear contract names a slot and a colour, as today ("a Rare or better
+  helmet"). At turn-in **you pick the item** from the matching ones in the
+  stash, which also ends the contract eating an item you meant to keep.
+  Inscribed, crafted and bespoke-legendary pieces are shown but marked.
+- **The colour above the ask pays more**: each rarity step above the minimum
+  multiplies the gold, for example ×1.5 a step, so an Epic handed in for a
+  Rare contract pays ×1.5 and a Legendary ×2.25. Renown +1 a step.
+- **Quality pays too**: the item's `quality` (about 0.85–1.25) multiplies the
+  gold, so a fine piece is worth handing in rather than selling.
+- The card shows the pay for each candidate before you choose.
+
+Settled 2026-12-19 (Patch 131):
+- **Deliveries too.** A delivery asks for a kind of material at a colour
+  ("3 Uncommon or better metal"); any qualifying material you hold enough of
+  counts, you choose which, and each colour above pays ×1.5 and +1 renown.
+- **No exact-colour asks.** The user found them limiting: contracts stay
+  "or better", and the pay already follows colour and, for gear, quality,
+  which the offer now shows beside the pay.
+- **The multipliers** stay under the market for a piece well above the ask:
+  gear two colours up pays about its sale price, a material one colour up
+  about its sale price (a colour is worth ~3× there). Career bench runs are
+  in MECHANICS.md §13, under the career bench.
+
+## Combat & mechanics
+
+- [ ] Different attack animations for the player's own swings (monsters
+  already have wind-ups, feints and combos).
+- [ ] A Dark Souls-style dodge roll (today there is only the sidestep).
+- [ ] Sneak mode, with critical-strike modifiers on an unaware target.
+- [ ] Double parry: a second, shorter window. (Arrow parries exist; a conduit
+  in the offhand already parries on a tighter 0.13s window.)
+- [ ] A damage-reduction talent. There is no talent system; decide whether it
+  is a meta upgrade, a property or a new tree.
+- [ ] An AOE pushback ability on a 2-minute cooldown.
+- [ ] Fewer, or weaker, AOE spells. Note that the rites went the other way
+  (Meteor is repeatable for two charges): decide which way to go.
+- [ ] The swing's hitbox on the weapon itself, rather than reach by tile.
+- [ ] Spells tied to weapon types (today a Wand or Rod casts, whatever the
+  main-hand weapon).
+- [ ] Rework durability: it wears too fast and feels pointless. Wear and forge
+  repairs exist; the complaint is about the feel.
+
+## Enemies & bosses
+
+- [ ] The Rat King.
+- [ ] An unkillable demon (to run from, not to fight).
+- [ ] Rework the King's phase 2 modifiers.
+
+## Items, weapons & gear
+
+- [ ] More weapon variety.
+- [ ] Effects tied to quality tiers (materials are T1–T5; affixes do not yet
+  follow the tier).
+- [ ] Visual effects on legendary weapons.
+- [ ] Heavy armour, and more gear slots (9 today).
+- [ ] Easter-egg items: Scopetto del Cesso (toilet-brush weapon), Rat Hat,
+  Black Hat, a pudding beside the existing Pizza slice, and an easter-egg
+  legendary weapon.
+
+## Levels & world
+
+- [ ] More traps.
+- [ ] More secret rooms, including ones opened by a torch or a proc.
+- [ ] The cow level's reward, unlocking a level 21.
+- [ ] A secret Bath and Kitchen level.
+- [ ] A Frost Vault level, sludge and hazards over the whole floor (the
+  Frozen Road and ice already exist to build on).
+
+## Economy, progression & modes
+
+- [ ] Balance gold income.
+- [ ] A healer in the market who lifts curses (today only a Font in the
+  dungeon does).
+- [ ] Rebalance market rarity through the same healer.
+- [ ] Spend gold after a death to recover lost gear (the grave and the Soul
+  Pouch exist; paying for it does not).
+- [ ] Slow down mid-game progression.
+- [ ] Harder early floors.
+
+## UI & quality of life
+
+- [ ] Rebindable hotkeys (1–4 already use the quick slots).
+- [ ] Intro and lore books.
+- [ ] Auto-shop prompts.
+- [ ] More tracer and scope visuals.

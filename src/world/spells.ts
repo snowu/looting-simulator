@@ -368,13 +368,14 @@ export function spellLands(w: World, spell: ConduitSpellDef, e: EnemyState, play
   const hit = playerHitsEnemy(w.rng, player, power, def, defensePower(e.power) * w.diff.enemyDefense);
   const exposed = !!e.vuln && e.vuln > 0;
   if (exposed) hit.damage = Math.round(hit.damage * PARRY_VULN_MULT);
+  const hpBefore = e.hp;
   w.hurt(e, hit.damage, hit.crit || exposed ? `${hit.damage}!` : `${hit.damage}`, hit.crit ? '#ffe040' : hit.effective === 'resist' ? '#9a9aa8' : spell.color);
   e.alert = 8;
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;
   recordDamageDealt(w.state.bestiary, def.id, hit.damage);
   w.sfx(hit.crit ? 'crit' : 'hit', e.x, e.y);
-  if (player.stats.leech > 0) Vitals.heal(w, Math.max(1, Math.round(hit.damage * player.stats.leech / 100)), 'leech');
+  Vitals.leech(w, player.stats.leech, hit.damage, hpBefore);
   if (spell.id === 'ember_bolt' && hit.damage > 0) {
     const total = Math.max(1, Math.round(hit.damage * BURN_SHARE));
     e.burn = { t: BURN_SECONDS, left: (e.burn?.left ?? 0) + total, acc: e.burn?.acc ?? 0 };

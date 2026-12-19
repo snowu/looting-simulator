@@ -266,6 +266,7 @@ export function shieldChip(w: World, e: EnemyState, def: EnemyDef, chips = 1, po
   // Difficulty thins the armour on Normal; Hard multiplies by exactly 1.
   const hit = playerHitsEnemy(w.rng, player, power, def, defensePower(e.power) * w.diff.enemyDefense);
   const dmg = Math.max(0, Math.round(hit.damage * (1 - sh.block)));
+  const hpBefore = e.hp;
   e.hp -= dmg;
   e.blocks = (e.blocks ?? 0) + chips;
   e.blockT = BLOCK_EXPIRY;
@@ -280,7 +281,7 @@ export function shieldChip(w: World, e: EnemyState, def: EnemyDef, chips = 1, po
   w.sfx('block', e.x, e.y);
   // Leech off a shield is still leech: it heals through heal(), like the
   // other three, so half_healing, Normal's healing and Last Flask apply.
-  if (player.stats.leech > 0 && dmg > 0) Vitals.heal(w, Math.max(1, Math.round((dmg * player.stats.leech) / 100)), 'leech');
+  Vitals.leech(w, player.stats.leech, dmg, hpBefore);
   if (e.hp <= 0) {
     killEnemy(w, e);
     return;
@@ -377,6 +378,7 @@ export function hitEnemy(w: World, e: EnemyState, neverBash = false, chips = w.d
     hit.damage = Math.round(hit.damage * BULWARK_MULT);
     w.anim.bulwarkT = 0;
   }
+  const hpBefore = e.hp;
   e.hp -= hit.damage;
   // The charge builds on the blow that just landed, so the *next* one is the
   // one that carries it. Counted here rather than on the swing, because a
@@ -401,9 +403,7 @@ export function hitEnemy(w: World, e: EnemyState, neverBash = false, chips = w.d
   w.sfx(hit.crit ? 'crit' : 'hit', e.x, e.y);
   if (hit.effective === 'resist' && w.flavorRng.chance(0.3)) w.msg(`The ${def.name} shrugs off your ${w.derived.damageType} blows.`, '#9a9aa8');
   if (hit.effective === 'weak' && w.flavorRng.chance(0.3)) w.msg(`The ${def.name} reels!`, '#ff9a40');
-  if (w.derived.stats.leech > 0) {
-    Vitals.heal(w, Math.max(1, Math.round((hit.damage * w.derived.stats.leech) / 100)), 'leech');
-  }
+  Vitals.leech(w, w.derived.stats.leech, hit.damage, hpBefore);
   // Lighter foes are staggered out of their wind-up.
   if (w.derived.swing.stagger) e.attackCd += w.derived.swing.stagger;
   if (!w.derived.swing.stagger && e.ai === 'windup' && def.hp < STAGGER_HP && def.behavior !== 'boss') {

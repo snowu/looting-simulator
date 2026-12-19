@@ -8,9 +8,10 @@
  * delve after delve, and between them a scripted townsperson does the dull,
  * sensible thing:
  *
- *   1. turns in finished contracts and takes new ones, up to the limit
- *   2. identifies gear when that pays: when the sale gains more than the fee,
- *      or when it might beat what is worn
+ *   1. identifies gear when that pays: when the sale gains more than the fee,
+ *      when it might beat what is worn, or when it would meet a gear contract
+ *   2. turns in finished contracts and takes new ones, up to the limit; a gear
+ *      contract gets the piece whose pay beats its sale price by most
  *   3. wears anything worth more than what is in that slot (same kit shape:
  *      one-handed weapon, offhand, armour; no two-handers, belts or conduits)
  *   4. sells every other piece of gear and every material the contracts do
@@ -32,12 +33,12 @@ import { createRng } from '../src/core/rng';
 import { newGame, GameState } from '../src/state/game-state';
 import { META_UPGRADES, haggleLevel, metaLevel, nextCost } from '../src/systems/meta';
 import { endRun } from '../src/systems/run';
-import { itemBuyPrice, itemSellPrice, sellCommodity } from '../src/systems/market';
+import { itemBuyPrice, itemSellPrice, quoteSell, sellCommodity } from '../src/systems/market';
 import { FLASK_UPGRADE_COSTS } from '../src/systems/healing';
 import { identify, identifyCost, isTwoHanded, itemValue, repairCost, repairItem } from '../src/systems/items';
 import { equipFrom, wornFor } from '../src/systems/equip';
 import { addItem, removeItem, removeOf, countOf } from '../src/state/inventory';
-import { gearCandidates, isComplete, MAX_ACCEPTED } from '../src/systems/contracts';
+import { deliverCandidates, deliverPay, gearCandidates, gearPay, isComplete, MAX_ACCEPTED, reservedFor, turnIn } from '../src/systems/contracts';
 import { itemBase } from '../src/data/items';
 import { Item } from '../src/types';
 
@@ -57,6 +58,13 @@ interface Ledger {
   bought: number;
   contracts: number;
   contractRenown: number;
+  /** Gear contracts handed in, their gold, and the colours above the ask. */
+  gearTurnIns: number;
+  gearGold: number;
+  gearSteps: number;
+  /** Colours above the ask across deliveries handed in. */
+  deliverSteps: number;
+  deliverTurnIns: number;
   trained: number;
 }
 
@@ -79,23 +87,11 @@ function wearable(it: Item): boolean {
 }
 
 function town(s: GameState): Ledger {
-  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, trained: 0 };
+  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, deliverSteps: 0, deliverTurnIns: 0, trained: 0 };
   const hag = haggleLevel(s.meta);
 
-  // 1. Contracts: hand in what is done, then take what is posted.
-  for (const c of [...s.contracts]) {
-    if (!c.accepted || !isComplete(c, s.stash)) continue;
-    if (c.kind === 'deliver') removeOf(s.stash, 'material', c.materialId!, c.qty!);
-    if (c.kind === 'gear') removeItem(s.stash, gearCandidates(c, s.stash)[0].uid);
-    s.gold += c.reward.gold;
-    s.renown += c.reward.renown;
-    l.contracts += c.reward.gold;
-    l.contractRenown += c.reward.renown;
-    s.contracts = s.contracts.filter((x) => x !== c);
-  }
-  for (const c of s.contracts) if (!c.accepted && s.contracts.filter((x) => x.accepted).length < MAX_ACCEPTED) c.accepted = true;
-
-  // 2. Identify when it pays, or when the piece might be an upgrade.
+  // 1. Identify when it pays, when the piece might be an upgrade, or when it
+  //    would meet an accepted gear contract.
   for (const it of s.stash.items) {
     if (it.kind !== 'equipment' || it.identified !== false) continue;
     const fee = identifyCost(it, metaLevel(s.meta, 'appraiser'));
@@ -104,12 +100,45 @@ function town(s: GameState): Ledger {
     const worn = wornFor(it, s.equipment);
     const known = { ...it, identified: true };
     const gain = itemSellPrice(s.market, known, hag) - blind;
-    if (gain > fee || (wearable(it) && itemValue(known) > (worn ? itemValue(worn) : 0))) {
+    const wanted = s.contracts.some((c) => c.accepted && c.kind === 'gear' && gearCandidates(c, { capacity: 0, items: [known] }).length > 0);
+    if (gain > fee || wanted || (wearable(it) && itemValue(known) > (worn ? itemValue(worn) : 0))) {
       s.gold -= fee;
       l.identify += fee;
       identify(it);
     }
   }
+
+  // 2. Contracts: hand in what is done, then take what is posted.
+  for (const c of [...s.contracts]) {
+    if (!c.accepted || !isComplete(c, s.stash)) continue;
+    // A gear contract takes the piece whose pay beats its sale price by most.
+    const pick = c.kind === 'gear'
+      ? gearCandidates(c, s.stash).reduce((best, it) => {
+          const gain = gearPay(c, it).gold - itemSellPrice(s.market, it, hag);
+          return !best || gain > best.gain ? { it, gain } : best;
+        }, null as { it: Item; gain: number } | null)?.it.uid
+      : undefined;
+    // A delivery hands in the material whose pay beats its sale by most.
+    const matPick = c.kind === 'deliver'
+      ? deliverCandidates(c, s.stash).reduce((best, x) => {
+          const gain = deliverPay(c, x.materialId).gold - quoteSell(s.market, x.materialId, c.qty!, hag);
+          return !best || gain > best.gain ? { id: x.materialId, gain } : best;
+        }, null as { id: string; gain: number } | null)?.id
+      : undefined;
+    const steps = pick ? gearPay(c, gearCandidates(c, s.stash).find((it) => it.uid === pick)!).steps : 0;
+    if (matPick) l.deliverSteps += deliverPay(c, matPick).steps;
+    const paid = turnIn(s, c.id, pick ?? matPick);
+    if (!paid) continue;
+    if (c.kind === 'deliver') l.deliverTurnIns++;
+    if (c.kind === 'gear') {
+      l.gearTurnIns++;
+      l.gearGold += paid.gold;
+      l.gearSteps += steps;
+    }
+    l.contracts += paid.gold;
+    l.contractRenown += paid.renown;
+  }
+  for (const c of s.contracts) if (!c.accepted && s.contracts.filter((x) => x.accepted).length < MAX_ACCEPTED) c.accepted = true;
 
   // 3. Wear the best of each slot.
   for (const it of [...s.stash.items]) {
@@ -130,8 +159,10 @@ function town(s: GameState): Ledger {
     }
   }
   const mats = [...new Set(s.stash.items.filter((it) => it.kind === 'material').map((it) => it.ref))];
+  // Reserves are read before anything sells, so one sale cannot shift another's.
+  const owedOf = new Map(mats.map((id) => [id, reservedFor(s.contracts, s.stash, id)]));
   for (const id of mats) {
-    const owed = s.contracts.filter((c) => c.accepted && c.kind === 'deliver' && c.materialId === id).reduce((n, c) => n + (c.qty ?? 0), 0);
+    const owed = owedOf.get(id) ?? 0;
     const qty = countOf(s.stash, 'material', id) - owed;
     if (qty <= 0 || !removeOf(s.stash, 'material', id, qty)) continue;
     const g = sellCommodity(s.market, id, qty, hag);
@@ -246,6 +277,13 @@ it('career report', () => {
   const kings = careers.map((c) => c.findIndex((r) => r.report.bossKilled));
   L.push(`first King kill: ${kings.filter((i) => i >= 0).length}/${CAREERS} careers` + (kings.some((i) => i >= 0) ? `, on delve ${kings.filter((i) => i >= 0).map((i) => i + 1).join(', ')}` : ''));
   const all = careers.flat();
+  const delIns = all.reduce((n, r) => n + r.ledger.deliverTurnIns, 0);
+  L.push(`deliveries handed in: ${delIns} (${(delIns / all.length).toFixed(2)} a delve), ${delIns ? (all.reduce((n, r) => n + r.ledger.deliverSteps, 0) / delIns).toFixed(2) : 0} colours above the ask`);
+  const gearIns = all.reduce((n, r) => n + r.ledger.gearTurnIns, 0);
+  const contractGold = all.reduce((n, r) => n + r.ledger.contracts, 0);
+  const gearGold = all.reduce((n, r) => n + r.ledger.gearGold, 0);
+  L.push(`gear contracts handed in: ${gearIns} (${(gearIns / all.length).toFixed(2)} a delve), paying ${gearIns ? (gearGold / gearIns).toFixed(0) : 0}g each on average, ` +
+    `${gearIns ? (all.reduce((n, r) => n + r.ledger.gearSteps, 0) / gearIns).toFixed(2) : 0} colours above the ask; ${Math.round((gearGold / Math.max(1, contractGold)) * 100)}% of contract gold`);
   const timeouts = all.filter((r) => r.report.outcome === 'timeout').length;
   if (timeouts) L.push(`!! ${timeouts} of ${all.length} delves timed out (the bot stuck) and were settled as deaths.`);
   writeFileSync(OUT, L.join('\n') + '\n');
