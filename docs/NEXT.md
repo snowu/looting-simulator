@@ -1213,28 +1213,46 @@ before it is built. **Tick items off here in the commit that builds them.**
 
 ## Bugs
 
-- [ ] **A finished contract can vanish unpaid.** `endRun` turns the day and
-  `refreshContracts` ages *accepted* contracts too, before you reach the guild.
-  A slay or delve contract with one day left that you complete on the delve is
-  dropped the moment you get home (reproduced 2026-12-19: complete before home,
-  gone after, 0 gold). Fix: don't expire a complete contract, or don't age
-  accepted ones until you have had a chance to turn in.
+- [x] **A finished contract can vanish unpaid.** Fixed 2026-12-19 (Patch 129):
+  an accepted contract that is already met no longer ages, and the board
+  says it is waiting for you. `contract-expiry.test.ts`.
 - [ ] **A gear contract chooses which item it takes.** Turn-in removes the
   cheapest matching stash item without asking, and `gearCandidates` does not
   skip inscribed, crafted or bespoke-legendary pieces. Not reproduced as a
-  loss yet, but it is how a quest can eat an item you meant to keep. Fix: let
-  the player pick, or skip anything inscribed or unique.
-- [ ] **Leech heals on a blow that did nothing.** Every leech site rounds up
-  with `Math.max(1, …)`, so a 0-damage hit still heals 1 (melee, spells and
-  thrown; the shield chip already guards `dmg > 0`). It also leeches off
-  overkill: a 1 hp rat hit for 20 heals 10% of 20. Fix: leech on
-  `min(damage, hp before the hit)` and skip it at 0. (The other leech bug,
-  shield chips skipping `heal()`, was #122 and is fixed.)
+  loss yet, but it is how a quest can eat an item you meant to keep. To be
+  solved by the quest rework below (the player picks the item).
+- [x] **Leech heals on a blow that did nothing.** Fixed 2026-12-19 (Patch 129):
+  every leech site goes through `leech` in `src/world/vitals.ts`, which
+  leeches off `min(damage, health the monster had)` and nothing at 0.
+  Tests in `heal-routes.test.ts`.
 - [ ] **Portal spawns already looted — not reproduced.** The known case, the
   King's hoard landing under his exit portal where it could not be reached,
   was fixed on 2026-09-16 and is covered by `portal.test.ts`. Floors are kept
   whole through a town-portal trip and the save. Needs the user's steps to
   reproduce before anything is changed.
+
+## Quest rework: the item's colour and quality set the pay
+
+The user's idea, 2026-12-19: tie a quest to an item **colour** (rarity), and
+let a better item earn a bigger reward. A proposal, not yet agreed:
+
+- A gear contract names a slot and a colour, as today ("a Rare or better
+  helmet"). At turn-in **you pick the item** from the matching ones in the
+  stash, which also ends the contract eating an item you meant to keep.
+  Inscribed, crafted and bespoke-legendary pieces are shown but marked.
+- **The colour above the ask pays more**: each rarity step above the minimum
+  multiplies the gold, for example ×1.5 a step, so an Epic handed in for a
+  Rare contract pays ×1.5 and a Legendary ×2.25. Renown +1 a step.
+- **Quality pays too**: the item's `quality` (about 0.85–1.25) multiplies the
+  gold, so a fine piece is worth handing in rather than selling.
+- The card shows the pay for each candidate before you choose.
+
+Open: the multipliers (they should not out-pay selling the item at the
+market, or the guild becomes the best shop in town); whether deliver
+contracts get the same treatment through material tier; whether a contract
+could ask for an exact colour rather than "or better". Numbers go in
+MECHANICS.md §12 once built, and the career bench (`npm run playtest:career`)
+can check contract income per delve, today 10–30g.
 
 ## Combat & mechanics
 
