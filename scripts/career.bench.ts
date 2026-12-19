@@ -8,9 +8,10 @@
  * delve after delve, and between them a scripted townsperson does the dull,
  * sensible thing:
  *
- *   1. turns in finished contracts and takes new ones, up to the limit
- *   2. identifies gear when that pays: when the sale gains more than the fee,
- *      or when it might beat what is worn
+ *   1. identifies gear when that pays: when the sale gains more than the fee,
+ *      when it might beat what is worn, or when it would meet a gear contract
+ *   2. turns in finished contracts and takes new ones, up to the limit; a gear
+ *      contract gets the piece whose pay beats its sale price by most
  *   3. wears anything worth more than what is in that slot (same kit shape:
  *      one-handed weapon, offhand, armour; no two-handers, belts or conduits)
  *   4. sells every other piece of gear and every material the contracts do
@@ -86,7 +87,25 @@ function town(s: GameState): Ledger {
   const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, trained: 0 };
   const hag = haggleLevel(s.meta);
 
-  // 1. Contracts: hand in what is done, then take what is posted.
+  // 1. Identify when it pays, when the piece might be an upgrade, or when it
+  //    would meet an accepted gear contract.
+  for (const it of s.stash.items) {
+    if (it.kind !== 'equipment' || it.identified !== false) continue;
+    const fee = identifyCost(it, metaLevel(s.meta, 'appraiser'));
+    if (fee > s.gold) continue;
+    const blind = itemSellPrice(s.market, it, hag);
+    const worn = wornFor(it, s.equipment);
+    const known = { ...it, identified: true };
+    const gain = itemSellPrice(s.market, known, hag) - blind;
+    const wanted = s.contracts.some((c) => c.accepted && c.kind === 'gear' && gearCandidates(c, { capacity: 0, items: [known] }).length > 0);
+    if (gain > fee || wanted || (wearable(it) && itemValue(known) > (worn ? itemValue(worn) : 0))) {
+      s.gold -= fee;
+      l.identify += fee;
+      identify(it);
+    }
+  }
+
+  // 2. Contracts: hand in what is done, then take what is posted.
   for (const c of [...s.contracts]) {
     if (!c.accepted || !isComplete(c, s.stash)) continue;
     // A gear contract takes the piece whose pay beats its sale price by most.
@@ -108,22 +127,6 @@ function town(s: GameState): Ledger {
     l.contractRenown += paid.renown;
   }
   for (const c of s.contracts) if (!c.accepted && s.contracts.filter((x) => x.accepted).length < MAX_ACCEPTED) c.accepted = true;
-
-  // 2. Identify when it pays, or when the piece might be an upgrade.
-  for (const it of s.stash.items) {
-    if (it.kind !== 'equipment' || it.identified !== false) continue;
-    const fee = identifyCost(it, metaLevel(s.meta, 'appraiser'));
-    if (fee > s.gold) continue;
-    const blind = itemSellPrice(s.market, it, hag);
-    const worn = wornFor(it, s.equipment);
-    const known = { ...it, identified: true };
-    const gain = itemSellPrice(s.market, known, hag) - blind;
-    if (gain > fee || (wearable(it) && itemValue(known) > (worn ? itemValue(worn) : 0))) {
-      s.gold -= fee;
-      l.identify += fee;
-      identify(it);
-    }
-  }
 
   // 3. Wear the best of each slot.
   for (const it of [...s.stash.items]) {
