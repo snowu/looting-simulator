@@ -1470,16 +1470,16 @@ export class Town {
             h('div', { style: `color:${rarityColor(it)}`, text: itemName(it) }),
             h('div', { class: 'small gold-t', text: `${gold(pay.gold)} · ✦ ${pay.renown}${pay.steps ? ` (+${pay.steps} colour${pay.steps === 1 ? '' : 's'})` : ''}` }),
             keep ? h('div', { class: 'small red-t', text: armed ? `Hand in your ${why} piece?` : `Your ${why} piece` }) : null,
+            btn(armed ? 'Yes, hand in' : 'Hand in', () => {
+              if (keep && !armed) {
+                this.handInArmed = it.uid;
+                this.render();
+                return;
+              }
+              this.handInArmed = null;
+              this.turnIn(c.id, it.uid);
+            }, `small${keep && !armed ? '' : ' primary'}`),
           ),
-          btn(armed ? 'Yes, hand in' : 'Hand in', () => {
-            if (keep && !armed) {
-              this.handInArmed = it.uid;
-              this.render();
-              return;
-            }
-            this.handInArmed = null;
-            this.turnIn(c.id, it.uid);
-          }, `small${keep && !armed ? '' : ' primary'}`),
         );
       }),
     );
