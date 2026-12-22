@@ -2,6 +2,15 @@
 
 New sprites drawn in code, newest first. Each PNG in `public/art/` is a placeholder rasterized from `src/art/`: paint over it in place, at the same size, then tick it off here. `npm run art:status` shows what is still a placeholder.
 
+## 2026-12-22
+
+- [ ] `textures/wall_crypt_epitaph.png` (32×32)
+- [ ] `textures/wall_crypt_candles.png` (32×32)
+- [ ] `textures/wall_catacombs_shelf.png` (32×32)
+- [ ] `textures/wall_catacombs_tide.png` (32×32)
+- [ ] `textures/wall_throne_arms.png` (32×32)
+- [ ] `textures/wall_throne_split.png` (32×32)
+
 ## 2026-10-12
 
 - [ ] `props/carving_glacial_tomb.png` (32×32)

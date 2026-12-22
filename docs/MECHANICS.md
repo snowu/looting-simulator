@@ -124,14 +124,14 @@ Every generated floor is checked: all walkable tiles reachable, keys reachable w
 
 | Depths | Name | Doors | Notes |
 |---|---|---|---|
-| 1–2 | The Ossuary | Wood | Stone brickwork, bone niches, warm torchlight |
+| 1–2 | The Ossuary | Wood | Stone brickwork, bone niches, memorial slabs, tended candle alcoves, warm torchlight |
 | 3–4 | The Deep Mines | Wood | Rubble walls, timber supports, dirt floors |
-| 1–3 | The Sunken Catacombs | Wood | Wet stone, shallow water that splashes underfoot, cold fungus, drowned dead |
+| 1–3 | The Sunken Catacombs | Wood | Wet stone with a tide line, burial shelves, shallow water that splashes underfoot, cold fungus, drowned dead |
 | 1–3 | The Vermin Burrows | Wood | Packed earth, root caches, vermin, stalkers and Delver Moles |
 | 3–5 | The Frost Vault | Iron | Rimed masonry, five ice wall variants, two broken-rock-and-ice floors, clustered ceiling icicles; frost creatures are favored and fire creatures do not spawn |
 | 3–5 | The Emberworks | Iron | Four soot-and-molten wall variants, iron grates, pulsing heat, fire creatures; fire creatures are favored and frost creatures do not spawn |
 | 3–5 | The Sporegrove | Wood | Green stone, luminous fungus, spore hunters |
-| 6 | The Ashen Throne | Iron | Obsidian with glowing mortar, banners, the boss |
+| 6 | The Ashen Throne | Iron | Obsidian with glowing mortar, banners, the King's arms, walls split to the fire, the boss |
 
 ---
 

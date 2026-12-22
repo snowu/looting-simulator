@@ -59,6 +59,9 @@ export const BIOMES: BiomeDef[] = [
   {
     id: 'crypt', name: 'The Ossuary', depths: [1, 2],
     wall: 'wall_crypt', wallAlt: 'wall_crypt_b', wallSecret: 'wall_crypt_s',
+    // Bone niches about one face in eight, as ever; a memorial or a tended
+    // alcove is rarer, so each still reads as something you came across.
+    wallVariants: [...Array(12).fill('wall_crypt'), 'wall_crypt_b', 'wall_crypt_b', 'wall_crypt_epitaph', 'wall_crypt_candles'],
     // A grave lid or a drain now and then, about one tile in eight.
     floorVariants: [...Array(14).fill('floor_crypt'), 'floor_crypt_grave', 'floor_crypt_drain'],
     floor: 'floor_crypt', ceiling: 'ceil_crypt', door: 'door_wood',
@@ -78,12 +81,15 @@ export const BIOMES: BiomeDef[] = [
   {
     id: 'throne', name: 'The Ashen Throne', depths: [6],
     wall: 'wall_throne', wallAlt: 'wall_throne_b', wallSecret: 'wall_throne_s',
+    wallVariants: [...Array(11).fill('wall_throne'), 'wall_throne_b', 'wall_throne_b', 'wall_throne_b', 'wall_throne_arms', 'wall_throne_split'],
     floor: 'floor_throne', ceiling: 'ceil_throne', door: 'door_iron',
     fog: '#090103', ambient: '#2a1014', torch: '#ff9a6a', torchDensity: 0.08,
   },
   {
     id: 'catacombs', name: 'The Sunken Catacombs', depths: [1, 2, 3],
     wall: 'wall_catacombs', wallAlt: 'wall_catacombs_b', wallSecret: 'wall_catacombs_s',
+    // The Ossuary's masonry under water: the tide line is what tells them apart.
+    wallVariants: [...Array(9).fill('wall_catacombs'), ...Array(4).fill('wall_catacombs_tide'), 'wall_catacombs_b', 'wall_catacombs_b', 'wall_catacombs_shelf'],
     floor: 'floor_cave', ceiling: 'ceil_crypt', door: 'door_wood',
     fog: '#061013', ambient: '#20333b', torch: '#86c9d4', torchDensity: 0.035,
     glow: { color: '#55b9bc', density: 0.025, sprite: 'fungus' },
