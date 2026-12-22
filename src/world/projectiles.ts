@@ -167,6 +167,7 @@ export function reflectedHit(w: World, pr: Projectile, e: EnemyState): void {
   const mult = def.resist[pr.type] ?? 1;
   const damage = Math.max(mult > 0 ? 1 : 0, Math.round(pr.damage * mult));
   w.hurt(e, damage, `${damage}`, mult >= 1.4 ? '#ff9a40' : mult <= 0.7 ? '#9a9aa8' : '#ffe8a0');
+  recordDamageDealt(w.state.bestiary, def.id, damage);
   e.alert = Math.max(e.alert, 8);
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;

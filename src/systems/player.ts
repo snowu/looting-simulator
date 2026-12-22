@@ -284,6 +284,40 @@ export function spellView(d: PlayerDerived, spell: ConduitSpellDef): PlayerDeriv
   };
 }
 
+/** How fast you swing: your Speed and the Cane's haste, never under half pace. */
+function speedFactor(speed: number, haste: number): number {
+  return Math.max(0.5, (1 + speed / 100) / haste);
+}
+
+/**
+ * Change Speed after the fact (a curse), and the swing with it. Speed is spent
+ * inside `derivePlayer`, so writing `stats.speed` alone would leave the swing
+ * at its old pace.
+ */
+export function addSpeed(d: PlayerDerived, delta: number): void {
+  const was = speedFactor(d.stats.speed, d.traits.haste);
+  d.stats.speed += delta;
+  const slower = was / speedFactor(d.stats.speed, d.traits.haste);
+  d.swing = { ...d.swing, windup: d.swing.windup * slower, recovery: d.swing.recovery * slower };
+}
+
+/**
+ * Scale everything you hit with, for a boon that says "damage" rather than
+ * "Attack": the weapon, the belt, the conduit, and the elements riding on
+ * each. A spell's own element is its conduit's Power, so it is scaled once.
+ */
+export function scaleDamage(d: PlayerDerived, mult: number): void {
+  const scale = (n: number): number => (n > 0 ? Math.max(1, Math.round(n * mult)) : n);
+  d.attack = scale(d.attack);
+  d.thrownAttack = scale(d.thrownAttack);
+  d.conduitPower = scale(d.conduitPower);
+  for (const el of ELEMENTS) d.stats[el] = scale(d.stats[el]);
+  if (d.thrownBonus) {
+    d.thrownBonus = { ...d.thrownBonus };
+    for (const el of ELEMENTS) if (d.thrownBonus[el]) d.thrownBonus[el] = scale(d.thrownBonus[el]);
+  }
+}
+
 export function derivePlayer(eq: Equipment, meta: MetaLevels, difficulty?: DifficultyId): PlayerDerived {
   // A two-hander keeps the offhand empty. `equipFrom` enforces that on the way
   // in, but it is not the only way an Equipment record gets built — the balance
@@ -313,7 +347,7 @@ export function derivePlayer(eq: Equipment, meta: MetaLevels, difficulty?: Diffi
   // The Cane folds straight into the speed factor rather than being a second
   // multiplier hung off the swing: one number decides how fast you are, and
   // everything that reads it — the sim, the harness, the tooltip — agrees.
-  const speedFactor = Math.max(0.5, (1 + stats.speed / 100) / traits.haste);
+  const pace = speedFactor(stats.speed, traits.haste);
   const baseSwing = weapon?.swing ?? FIST_SWING;
   const offhandConduit = !twoHanded && eq.offhand && itemBase(eq.offhand.ref).conduit ? eq.offhand : null;
   // A Stave is a weapon and a conduit at once. Its Attack stays a melee
@@ -336,8 +370,8 @@ export function derivePlayer(eq: Equipment, meta: MetaLevels, difficulty?: Diffi
     damageType: weapon?.damageType ?? 'blunt',
     weaponClass: weapon?.weaponClass ?? null,
     swing: {
-      windup: baseSwing.windup / speedFactor,
-      recovery: baseSwing.recovery / speedFactor,
+      windup: baseSwing.windup / pace,
+      recovery: baseSwing.recovery / pace,
       staminaCost: baseSwing.staminaCost,
       reach: baseSwing.reach,
       cleave: baseSwing.cleave,

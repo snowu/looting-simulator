@@ -252,8 +252,14 @@ function impact(id: string): number {
   return 0.012 * (1 + RARITY_ORDER[material(id).rarity]);
 }
 
+/**
+ * What one unit costs you. Priced as if it had already left the shelf: selling
+ * it straight back fetches the raised price, and with enough Silver Tongue the
+ * spread is thinner than that rise, so quoting the old price made a rare
+ * material a gold tap (buy one, sell it back, repeat).
+ */
 export function commodityBuyPrice(m: MarketState, id: string, haggle: number): number {
-  return Math.max(1, Math.ceil(m.commodities[id].price * (1.15 - 0.04 * haggle)));
+  return Math.max(1, Math.ceil(m.commodities[id].price * (1 + impact(id)) * (1.15 - 0.04 * haggle)));
 }
 
 export function commoditySellPrice(m: MarketState, id: string, haggle: number): number {

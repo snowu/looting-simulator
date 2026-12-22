@@ -34,6 +34,7 @@ import * as Combat from './combat';
 import type { World } from './world';
 import { GUARD_DOWN } from './world';
 import * as Loot from './loot';
+import * as Shrines from './shrines';
 import * as Traps from './traps';
 import * as Vitals from './vitals';
 
@@ -863,7 +864,9 @@ export function pickPocket(w: World, e: EnemyState): void {
 export function runWithLoot(w: World, e: EnemyState, def: EnemyDef, dist: number, sees: boolean, dt: number): boolean {
   const p = w.player;
   e.stolenT = sees ? 0 : (e.stolenT ?? 0) + dt;
-  if (e.stolenT >= THIEF_ESCAPE) {
+  // A marked quarry never gets clean away: the Hunter's oath counts on it
+  // being there to find, and one that vanished could never be kept.
+  if (e.stolenT >= THIEF_ESCAPE && !e.marked) {
     const lost = e.stolen!.map(itemName).join(', ');
     e.ai = 'dead';
     e.hp = 0;
@@ -871,6 +874,8 @@ export function runWithLoot(w: World, e: EnemyState, def: EnemyDef, dist: number
     delete e.stolen;
     delete e.stolenT;
     w.msg(`Somewhere in the dark, the ${def.name} gets away with your ${lost}.`, '#c89060');
+    // Gone is gone: a trial waiting on it would never end.
+    Shrines.trialKill(w, e.id);
     return true;
   }
   e.ai = 'flee';
@@ -1071,16 +1076,17 @@ export function kindle(w: World, e: EnemyState): void {
  * How an undead monster fell, for any Gravecaller nearby: a blunt killing
  * blow, or one that overkills by `SHATTER_OVERKILL`, shatters the bones; a
  * killing blow carrying holy damage, or struck from consecrated ground,
- * sanctifies them. Either way nothing raises it.
+ * sanctifies them. Either way nothing raises it. `striker` is whoever the blow
+ * was scored as, which is you plus any spell woven into the swing.
  */
-export function markRemains(w: World, e: EnemyState, how?: 'sanctified'): void {
+export function markRemains(w: World, e: EnemyState, how?: 'sanctified', striker = w.derived): void {
   if (!enemyDef(e.def).undead) return;
   const overkill = -e.hp >= e.maxHp * SHATTER_OVERKILL;
   const ward = w.anim.ward;
   const consecrated = !!ward && ward.x === w.player.x && ward.y === w.player.y;
   if (how) e.remains = how;
-  else if (w.derived.damageType === 'blunt' || overkill) e.remains = 'shattered';
-  else if ((w.derived.stats.holy ?? 0) > 0 || consecrated) e.remains = 'sanctified';
+  else if (striker.damageType === 'blunt' || overkill) e.remains = 'shattered';
+  else if ((striker.stats.holy ?? 0) > 0 || consecrated) e.remains = 'sanctified';
   else return;
   const caller = w.floor.enemies.some((g) => g.ai !== 'dead' && enemyDef(g.def).raises && manhattan(g.x, g.y, e.x, e.y) <= 10);
   if (caller) w.msg(e.remains === 'shattered' ? 'The bones shatter. Nothing will call these back.' : 'The remains are sanctified. They will stay down.', '#e8e0c0');

@@ -283,6 +283,8 @@ export function shieldChip(w: World, e: EnemyState, def: EnemyDef, chips = 1, po
   // other three, so half_healing, Normal's healing and Last Flask apply.
   Vitals.leech(w, player.stats.leech, dmg, hpBefore);
   if (e.hp <= 0) {
+    // Only your own swing sets remains; a shaft or a spell chipping the shield does not.
+    if (player === w.derived) EnemyAi.markRemains(w, e);
     killEnemy(w, e);
     return;
   }
@@ -411,7 +413,7 @@ export function hitEnemy(w: World, e: EnemyState, neverBash = false, chips = w.d
     e.timer = 0.5;
   }
   if (e.hp <= 0) {
-    EnemyAi.markRemains(w, e);
+    EnemyAi.markRemains(w, e, undefined, striker);
     killEnemy(w, e);
   } else Hazards.slip(w, e);
 }
@@ -630,6 +632,15 @@ w: World,
   }
 }
 
+/** What a thief had off you goes back on the floor, whichever life it dies in. */
+function dropStolen(w: World, e: EnemyState): void {
+  if (!e.stolen?.length) return;
+  Loot.dropLoot(w, e.x, e.y, e.stolen, 0);
+  w.msg(`It drops your ${e.stolen.map(itemName).join(', ')}.`, '#e8c060');
+  delete e.stolen;
+  delete e.stolenT;
+}
+
 export function killEnemy(w: World, e: EnemyState): void {
   // Deliberately the stat block and not the phase view: what dies here has to
   // be the creature itself, because its id is what the codex, the field notes
@@ -655,6 +666,7 @@ export function killEnemy(w: World, e: EnemyState): void {
   // farm a Hollow Knight's moonsilver.
   if (e.risen) {
     w.msg(`${def.name} falls still again.`, '#c8c0b0');
+    dropStolen(w, e);
     return;
   }
   if (e.lieutenant) Features.lieutenantFalls(w, e);
@@ -734,12 +746,7 @@ export function killEnemy(w: World, e: EnemyState): void {
     }
     Loot.dropLoot(w, e.x, e.y, loot.items, loot.gold);
     w.msg(`${view(w, e).name} slain.`, e.elite ? '#e8d8a0' : '#c8c0b0');
-    if (e.stolen?.length) {
-      Loot.dropLoot(w, e.x, e.y, e.stolen, 0);
-      w.msg(`It drops your ${e.stolen.map(itemName).join(', ')}.`, '#e8c060');
-      delete e.stolen;
-      delete e.stolenT;
-    }
+    dropStolen(w, e);
   }
   Shrines.trialKill(w, e.id);
 }

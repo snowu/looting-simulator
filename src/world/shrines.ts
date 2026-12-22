@@ -101,6 +101,11 @@ export function grantBlessing(w: World): boolean {
   return true;
 }
 
+/** Whether the Frailty you carry is Blood Price's: sworn, so nothing in the dark lifts or replaces it. */
+function frailtySworn(w: World): boolean {
+  return !!runOath(w.run, 'blood_price') && w.run.curse === 'frailty';
+}
+
 export function pray(w: World, p: Prop): void {
   w.sfx('magic');
   switch (shrineKind(p)) {
@@ -108,7 +113,7 @@ export function pray(w: World, p: Prop): void {
     // makes a font worth crossing a floor for once an idol has marked you.
     case 'font': {
       // Blood Price's Frailty is sworn, not suffered: the water leaves it.
-      const sworn = !!runOath(w.run, 'blood_price') && w.run.curse === 'frailty';
+      const sworn = frailtySworn(w);
       const lifted = sworn ? null : w.run.curse;
       if (!sworn) w.run.curse = null;
       if (sworn) w.msg('The water will not touch a sworn price. Frailty stays.', OATHS.blood_price.color);
@@ -127,6 +132,11 @@ export function pray(w: World, p: Prop): void {
       if (w.rng.chance(runOath(w.run, 'pilgrim') ? 1 - PILGRIM_IDOL_CURSE : 0.65)) {
         restore(w, true);
         if (!grantBlessing(w)) w.msg('The idol is satisfied. Much of the hurt leaves you.', '#a0c8ff');
+        return;
+      }
+      // Blood Price's Frailty cannot be traded for a curse a font would lift.
+      if (frailtySworn(w)) {
+        w.msg('The idol reaches for you and finds the price already sworn.', OATHS.blood_price.color);
         return;
       }
       const id = w.rng.pick(Object.keys(CURSES));

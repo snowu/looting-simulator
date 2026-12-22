@@ -81,7 +81,7 @@ import {
 } from '../systems/dungeon';
 import { findConsumable, itemBase, viewmodelFor } from '../data/items';
 import { biomeForFloor, FINAL_DEPTH } from '../data/biomes';
-import { PlayerDerived, derivePlayer, spellView, thrownView } from '../systems/player';
+import { PlayerDerived, addSpeed, derivePlayer, scaleDamage, spellView, thrownView } from '../systems/player';
 import { DifficultyId, DifficultyDef, difficultyOf } from '../data/difficulty';
 import { staminaPower } from '../systems/combat';
 import { itemName } from '../systems/items';
@@ -440,7 +440,7 @@ interface RunBoon {
 
 export const BLESSINGS: Record<string, RunBoon> = {
   fortune: { name: 'Fortune', text: '+40 loot find this run, more the deeper you pray.', apply: (d, depth) => { d.find += 40 + 5 * Math.max(0, depth - 2); } },
-  fury: { name: 'Fury', text: '+30% damage this run.', apply: (d) => { d.attack = Math.round(d.attack * 1.3); } },
+  fury: { name: 'Fury', text: '+30% damage this run.', apply: (d) => scaleDamage(d, 1.3) },
   ward: { name: 'Warding', text: '+6 defense this run, more the deeper you pray.', apply: (d, depth) => { d.stats.defense += 6 + Math.floor(depth / 2); } },
   vitality: { name: 'Vitality', text: '+20% maximum health this run.', apply: (d) => { d.maxHp = Math.round(d.maxHp * 1.2); } },
 };
@@ -452,8 +452,8 @@ export const BLESSINGS: Record<string, RunBoon> = {
  */
 export const CURSES: Record<string, RunBoon> = {
   frailty: { name: 'Frailty', text: '−20% maximum health this run.', apply: (d) => { d.maxHp = Math.max(1, Math.round(d.maxHp * 0.8)); } },
-  leaden: { name: 'Leaden Limbs', text: '−15 speed this run.', apply: (d) => { d.stats.speed -= 15; } },
-  dulled: { name: 'Dulled Edge', text: '−25% damage this run.', apply: (d) => { d.attack = Math.max(1, Math.round(d.attack * 0.75)); } },
+  leaden: { name: 'Leaden Limbs', text: '−15 speed this run.', apply: (d) => addSpeed(d, -15) },
+  dulled: { name: 'Dulled Edge', text: '−25% damage this run.', apply: (d) => scaleDamage(d, 0.75) },
   // Read in sightPenalty (+3).
   hunted: { name: 'Hunted', text: 'Monsters see you three tiles further this run.' },
   // Read in wear (+1).
@@ -610,6 +610,14 @@ export class World {
 
   refreshDerived(): void {
     this.derived = derivePlayer(this.state.equipment, this.state.meta, this.difficultyId);
+    // A kindled blade carries its gem's catalyst stat. Elemental stats deal
+    // damage through the ELEMENTS loop in combat, so they must NOT also land
+    // in attack — that dealt every gem twice. Before the boons, so Fury and
+    // Dulled Edge scale it like any other element.
+    if (this.anim?.draught?.kind === 'kindled') {
+      const kindle = draught(this.state.flask?.infusion)?.kindle;
+      if (kindle) addStats(this.derived.stats, kindle);
+    }
     // Blessing first, then curse: the rounding depends on the order.
     if (this.run.blessing) BLESSINGS[this.run.blessing]?.apply?.(this.derived, this.run.depth);
     if (this.run.curse) CURSES[this.run.curse]?.apply?.(this.derived, this.run.depth);
@@ -617,13 +625,6 @@ export class World {
     // A tonic in the flask works as if drunk, for as long as it stays infused.
     const infused = findConsumable(this.state.flask?.infusion ?? '')?.effect;
     if (infused?.type === 'tonic') TONICS[infused.tonicId]?.apply(this.derived);
-    // A kindled blade carries its gem's catalyst stat. Elemental stats deal
-    // damage through the ELEMENTS loop in combat, so they must NOT also land
-    // in attack — that dealt every gem twice.
-    if (this.anim?.draught?.kind === 'kindled') {
-      const kindle = draught(this.state.flask?.infusion)?.kindle;
-      if (kindle) addStats(this.derived.stats, kindle);
-    }
     this.player.hp = Math.min(this.player.hp, this.derived.maxHp);
     this.player.stamina = Math.min(this.player.stamina, this.derived.maxStamina);
     Thrown.ensureThrownStock(this);
