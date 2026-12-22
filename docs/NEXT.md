@@ -1280,7 +1280,7 @@ Settled 2026-12-19 (Patch 131):
   main-hand weapon).
 - [ ] Rework durability: it wears too fast and feels pointless. Wear and forge
   repairs exist; the complaint is about the feel. **Eased, not reworked
-  (Patch 132):** a weapon lasts 27% longer. Halving wear outright was tried and
+  (Patch 133):** a weapon lasts 27% longer. Halving wear outright was tried and
   flattened the game (MECHANICS.md §13, career bench). Whether durability
   should *do* something beyond wearing out is still open.
 

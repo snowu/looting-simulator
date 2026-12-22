@@ -823,7 +823,7 @@ The Brittle Bones curse adds **+1** to every wear event. Rings, amulets and `nev
 
 **Repairs** are at the forge, in the *Repairs* pane: `ceil(value × 0.5 × (1 − condition))` gold per piece plus a tier floor (T1 4g … T5 50g, pro-rated to missing durability), broken gear listed first, with a *Mend all*. Repair cost uses the item's **sound** value, so letting something rot is never the cheaper play. Buyers can see wear, though: worn gear sells for `0.45 + 0.55 × condition` of its price.
 
-A 6-floor delve runs 150–350 landed blows, and a sound weapon takes 70 (tier 1) to 126 (tier 5), so one that starts the run at full will not always finish it. (The weapon's pool was 110 until Patch 132, when a tier-3 edge was gone in 77 blows. It is 98 now.) That is what the pack loadout and the town portal are for: carry a spare, or go home and mend.
+A 6-floor delve runs 150–350 landed blows, and a sound weapon takes 70 (tier 1) to 126 (tier 5), so one that starts the run at full will not always finish it. (The weapon's pool was 110 until Patch 133, when a tier-3 edge was gone in 77 blows. It is 98 now.) That is what the pack loadout and the town portal are for: carry a spare, or go home and mend.
 
 ### Relics: the bespoke legendaries
 
