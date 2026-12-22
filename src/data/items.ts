@@ -40,7 +40,10 @@ export const ITEM_BASES: ItemBaseDef[] = [
   {
     id: 'mace', name: 'Mace', slot: 'weapon', icon: 'ic_mace', weaponClass: 'blunt', damageType: 'blunt',
     base: { attack: 15 }, perTier: { attack: 4.5 }, primary: ['metal'],
-    swing: { windup: 0.28, recovery: 0.52, staminaCost: 17, reach: 1 }, value: 45, minDepth: 2, weight: 1.7,
+    // Its flanges open a guard in two blows where a blade needs three: the
+    // one-hander to bring against shields. The recovery came down from 0.52,
+    // which had it trailing the Short Sword that drops beside it.
+    swing: { windup: 0.28, recovery: 0.46, staminaCost: 17, reach: 1, chips: 2 }, value: 45, minDepth: 2, weight: 1.7,
   },
   {
     id: 'spear', name: 'Spear', slot: 'weapon', icon: 'ic_spear', weaponClass: 'spear', damageType: 'pierce',

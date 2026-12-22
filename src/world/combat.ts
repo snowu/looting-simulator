@@ -96,8 +96,8 @@ export function resolvePlayerAttack(w: World): void {
     }
     if (e) {
       hitEnemy(w, e);
-      // 2 per landed blow, 3 on a cleave (was 1/2): ~55 hits to break a
-      // weapon, roughly a floor and a half of fighting, not four floors.
+      // 2 per landed blow, 3 on a cleave: 70 hits to break a tier-1 weapon,
+      // 98 at tier 3, of the 150 to 350 a full delve lands.
       Vitals.wear(w, 'weapon', cleave(w, t.x, t.y) ? 3 : 2);
       return;
     }

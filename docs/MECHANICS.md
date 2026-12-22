@@ -800,7 +800,7 @@ Only the gear that takes the blows wears out. **Rings and amulets never degrade*
 
 | Slot | Pool at tier 1 | At tier 5 |
 |---|---|---|
-| Weapon | 110 | 198 |
+| Weapon | 140 | 252 |
 | Offhand | 130 | 234 |
 | Body | 150 | 270 |
 | Head | 120 | 216 |
@@ -823,7 +823,7 @@ The Brittle Bones curse adds **+1** to every wear event. Rings, amulets and `nev
 
 **Repairs** are at the forge, in the *Repairs* pane: `ceil(value × 0.5 × (1 − condition))` gold per piece plus a tier floor (T1 4g … T5 50g, pro-rated to missing durability), broken gear listed first, with a *Mend all*. Repair cost uses the item's **sound** value, so letting something rot is never the cheaper play. Buyers can see wear, though: worn gear sells for `0.45 + 0.55 × condition` of its price.
 
-A 6-floor delve runs 150–350 landed blows, so a weapon that starts the run at full will not always finish it. That is what the pack loadout and the town portal are for: carry a spare, or go home and mend.
+A 6-floor delve runs 150–350 landed blows, and a sound weapon takes 70 (tier 1) to 126 (tier 5), so one that starts the run at full will not always finish it. (The weapon's pool was 110 until Patch 132, when a tier-3 edge was gone in 77 blows. It is 98 now.) That is what the pack loadout and the town portal are for: carry a spare, or go home and mend.
 
 ### Relics: the bespoke legendaries
 
@@ -1106,7 +1106,7 @@ Each also pays the shield back in something a shield cannot buy:
 
   It is deliberately a spill rather than a second swing. Against three bodies packed around the one you hit, a tier-3 Great Maul does about 42 into the target and 10 into each of the others — 72 across the group in one 1.2s cycle for 23 stamina, against a Long Sword's 28 into one of them. Better, and not remotely a reason to go looking for a crowd: it is what makes being caught by one survivable, not what makes starting one correct.
 - **Stagger** adds seconds to a struck enemy's attack cooldown — 0.5s for the halberd, 0.3s for the other two. It buys time; it does not cancel a wind-up, because cancelling wind-ups is the parry's job and stays the parry's job. Weapons with an explicit `stagger` no longer get the light-enemy wind-up interrupt, so it replaces that rather than stacking with it.
-- **Two guard chips** instead of one, so a shielded enemy's guard breaks in two blows rather than three.
+- **Two guard chips** instead of one, so a shielded enemy's guard breaks in two blows rather than three. The **Mace** is the one-hander that shares this.
 - The **halberd** keeps reach 2, the spear's trick, without a free hand for a shield.
 
 They are **lines of one** in `GEAR_LINES`, like the spear. A line *step* is required to beat the step below it forged two material tiers better on its own stats, and a two-hander's compensation is paid in a slot that comparison cannot see; appending one to the blade or haft line would force it to be strictly better than everything under it. Each is tuned laterally against the whole ladder instead.
@@ -1157,7 +1157,7 @@ A called shaft is never in limbo: it is a marker on the floor, a projectile in t
 
 While the call runs your left hand comes up to meet them — the shield if one is worn, the bare hand if not. That raised hand is the whole animation. The HUD shows all three numbers at once (`Belt 3/6 · 2 out`, and `Calling them back · R to stop` while it runs), because showing only the stock is how the call used to promise shafts it never delivered.
 
-The belt wears from both ends — once when a throw lands and again when that shaft is called home — so it has the shortest durability pool in the game (90 against a weapon's 110), and "these are getting blunt" is an honest reason to go back to town.
+The belt wears from both ends — once when a throw lands and again when that shaft is called home — so it has the shortest durability pool in the game (90 against a weapon's 140), and "these are getting blunt" is an honest reason to go back to town.
 
 A landed shaft is a `Pickup`, never a resting `Projectile`: `updateProjectiles` deletes anything whose speed reaches zero on the same tick, and `changeFloor` discards the whole projectile array outright, so the conversion happens synchronously in the branch that stops the shaft.
 
@@ -1555,6 +1555,16 @@ The whole tree costs **337 renown**. The design aim was 30 to 40 delves for a co
 | 36–40 | 57% | 2.63 | 4.0 | 489g | 334g | 111 |
 
 So this bot, which dies on most delves, earns about 3 renown a delve and would need over a hundred delves for the whole tree; no career killed the King. A person who survives more delves earns more, but the bot is the only measurement there is, and it says the shallow game pays little renown. Two other things it shows: repairs grow with the kit until they take about two-thirds of income late on, and contracts pay 10–30g a delve. On 2026-12-19, with gear contracts paying for colour and quality and the townsperson identifying any piece that would meet one before handing in, contracts paid 7–78g a delve across the 5-delve bands (before: 17–73g, the same within the bench's noise). The bot met only 16 gear contracts in 320 delves, 0.19 colours above the ask on average, because it finds few pieces of the asked slot and colour: so the rework barely moves this bot's income, and what it is worth to a player depends on what they choose to hand in. With deliveries asking for a kind of material at a colour as well (same day): contracts paid 21–96g a delve; the bot handed in 38 deliveries (0.24 colours above the ask) and 4 gear contracts in 320 delves. Gear contracts met swing from 4 to 16 between runs because the board is reseeded at random each day, so read single runs loosely. The day's market and contracts are seeded from `randomSeed()` in `endRun`, so careers do not replay exactly between runs of the bench; read differences under about 15% as noise.
+
+On 2026-12-22, with the weapon's durability pool at 140 instead of 110 (and the Mace quicker), against the same bench run on the build before it:
+
+| Delves | Died | Deepest | Renown per delve | Repairs per delve |
+|---|---|---|---|---|
+| 1–5 | 57% → 60% | 2.15 → 2.05 | 3.4 → 3.2 | 39g → 34g |
+| 16–20 | 53% → 50% | 2.77 → 2.67 | 5.6 → 5.7 | 446g → 324g |
+| 36–40 | 48% → 50% | 3.10 → 3.33 | 9.7 → 10.8 | 981g → 822g |
+
+So it eases the repair bill and leaves the pace of the game where it was. Weapon wear is the strongest knob in the whole career: halving the points a blow costs, tried the same day, took deaths at delves 36–40 to 20% and gold held there from about 900g to 4,700g.
 
 What did change is the tree's internal shape, because the dungeon moved under it. `scripts/upgrades.bench.ts` runs the same seeds with each upgrade maxed and alone, against no upgrades at all:
 

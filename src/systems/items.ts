@@ -277,8 +277,16 @@ export function itemIcon(item: Item): { icon: string; ramp?: [string, string, st
  * the shield you raise and the armour you are hit in. Rings and amulets never
  * degrade, because a ring that needs repairing is book-keeping, not a decision.
  */
+/**
+ * The weapon's pool, on its own because old saves are scaled up to it. At 110
+ * a tier-3 edge was gone in 77 blows, half of the shortest full delve; at 140
+ * it is 98. Do not halve the wear per blow instead: the career bench had
+ * late deaths fall from about half to a fifth, with five times the gold held.
+ */
+export const WEAPON_DURABILITY = 140;
+
 const DURABILITY_BY_SLOT: Partial<Record<Slot, number>> = {
-  weapon: 110,
+  weapon: WEAPON_DURABILITY,
   offhand: 130,
   // A belt of shafts wears twice over: once when a throw lands, and again when
   // the shaft is dug out of whatever it hit and called home. Deliberately the
