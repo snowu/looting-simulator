@@ -5,7 +5,7 @@
  * kingTurn and checkBossPhase about him.
  */
 import { DIRS, DX, DY, turnAround } from '../core/dir';
-import { BOSS_ID, kingPhase, phaseForHp } from '../data/enemies';
+import { BOSS_ID, enemyDef, kingPhase, phaseForHp } from '../data/enemies';
 import { blocksMove, doorAt, enemyAt, EnemyState, inRoom, isBossDoor, Room } from '../systems/dungeon';
 import { burningAt, surfaceAt, surfaceKindAt } from '../systems/surfaces';
 import * as Hazards from './hazards';
@@ -213,6 +213,11 @@ export function crossesBossBoundary(w: World, x0: number, y0: number, x1: number
 
 export function protectedByFog(w: World, e: EnemyState): boolean {
   return crossesBossBoundary(w, w.player.x, w.player.y, e.x, e.y);
+}
+
+/** Nothing of yours reaches it: it is across the fog, or it is the thing that cannot be killed. */
+export function untouchable(w: World, e: EnemyState): boolean {
+  return !!enemyDef(e.def).unkillable || protectedByFog(w, e);
 }
 
 /** The King, if he still stands on this floor. */

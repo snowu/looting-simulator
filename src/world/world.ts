@@ -99,6 +99,8 @@ import { CHEW_SECONDS, FLASK_POTENCY, MORSEL_ROT_SECONDS, SIP_BUFFER_SECONDS, SI
 import { draught } from '../systems/infusion';
 import { addStats } from '../types';
 import { clamp, manhattan } from '../core/math';
+import { TALLYMAN_ID, enemyDef } from '../data/enemies';
+import * as Tallyman from './tallyman';
 import * as Projectiles from './projectiles';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
@@ -758,6 +760,8 @@ export class World {
     this.queued = a;
   }
 
+  /** When the Tallyman last spoke, on the world clock. */
+  tallySpoke = -Infinity;
   /** Seconds a dodge press has left to find its moment, or 0. */
   private dodgeBuffered = 0;
 
@@ -812,6 +816,7 @@ export class World {
       a.turnT = 0;
     }
     this.sfx('dodge');
+    if (foe?.def === TALLYMAN_ID) Tallyman.passed(this);
     return true;
   }
 
@@ -1144,6 +1149,7 @@ export class World {
     Boss.updatePitch(this, dt);
     Hazards.updateSurfaces(this, dt);
     Thrown.updateRetrieve(this, dt);
+    Tallyman.updateClock(this, dt);
     EnemyAi.updateEnemies(this, dt);
     Projectiles.updateProjectiles(this, dt);
     this.run.rngState = this.rng.state;
@@ -1249,6 +1255,7 @@ export class World {
 
   private changeFloor(dir: 'down' | 'up'): void {
     const run = this.run;
+    Tallyman.lost(this);
     // Said on the way out, while the floor you are leaving is still `this.floor`.
     const leaving = quirkDef(this.floor.quirk);
     if (leaving) this.msg(leaving.parting, leaving.color);
@@ -1363,6 +1370,8 @@ export class World {
   finish(outcome: 'dead' | 'extracted'): void {
     if (this.run.outcome !== 'active') return;
     this.riteDraw = null; // an open trace ends with the run, unpaid
+    if (outcome === 'extracted') Tallyman.lost(this);
+    else if (this.run.killedBy === enemyDef(TALLYMAN_ID).name) Tallyman.collected(this);
     this.run.outcome = outcome;
     this.emit({ type: 'end', outcome });
   }

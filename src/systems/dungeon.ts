@@ -378,6 +378,8 @@ export interface Floor {
    * never by `generateFloor` — see `src/data/quirks.ts` for why.
    */
   quirk?: string;
+  /** Seconds spent on this floor, for the Tallyman (depths 3 to 5). Absent means none. */
+  linger?: number;
   /** You have hurt a rat here, so the Rat Hat fools nobody on this floor. Absent means no. */
   ratsWary?: boolean;
   /**

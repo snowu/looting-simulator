@@ -427,6 +427,8 @@ export interface ProjectileDef {
 }
 
 export interface EnemyDef {
+  /** Nothing takes health off it. Absent means it dies like anything else. */
+  unkillable?: boolean;
   id: string;
   name: string;
   /** Art id prefix: `${sprite}_0`, `${sprite}_1` walk, `${sprite}_atk` attack. */

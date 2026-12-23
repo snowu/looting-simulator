@@ -462,6 +462,7 @@ export class Hud {
         : `<div>${esc(def.name)}</div>`;
       const carrying = tgt.stolen?.length ? `<div class="tag" style="color:${THIEF_GLOW}">carrying your ${esc(tgt.stolen.map(itemName).join(', '))}</div>` : '';
       setHtml(this.target,
+        def.unkillable ? `${name}<div class="tag">cannot be killed · the stairs lose him</div>` :
         `${name}<div class="bar"><i style="width:${(tgt.hp / tgt.maxHp) * 100}%"></i></div>` +
         `<div class="tag">${weak.length ? `weak: ${weak.join(', ')}` : ''}${weak.length && res.length ? ' · ' : ''}${res.length ? `resists: ${res.join(', ')}` : ''}</div>` + carrying);
     }

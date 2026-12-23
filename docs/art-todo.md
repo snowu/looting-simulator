@@ -4,6 +4,11 @@ New sprites drawn in code, newest first. Each PNG in `public/art/` is a placehol
 
 ## 2026-12-23
 
+- [ ] `enemies/tallyman_0.png` (32×32)
+- [ ] `enemies/tallyman_atk.png` (32×32)
+
+## 2026-12-23
+
 - [ ] `icons/ic_rat_hat.png` (16×16)
 - [ ] `enemies/ratking_0.png` (32×32)
 - [ ] `enemies/ratking_atk.png` (32×32)

@@ -89,6 +89,8 @@ export interface DifficultyDef {
   eliteChance: number;
   /** Multiplier on the chance a floor gets a lieutenant. */
   lieutenantChance: number;
+  /** Whether staying too long on a deep floor brings the Tallyman, who cannot be killed. */
+  tallyman: boolean;
   /** Extra flask charges every delve. */
   flaskBonus: number;
   /** Multiplier on a mimic's held bite, the one blow no guard refuses. */
@@ -159,6 +161,7 @@ const HARD: DifficultyDef = {
   gearWears: true,
   eliteChance: 1,
   lieutenantChance: 1,
+  tallyman: true,
   flaskBonus: 0,
   mimicBite: 1,
   mimicMercy: false,
@@ -202,6 +205,7 @@ export const DIFFICULTIES: Record<DifficultyId, DifficultyDef> = {
     gearWears: false,
     eliteChance: 0.5,
     lieutenantChance: 0.6,
+    tallyman: false,
     flaskBonus: 1,
     mimicBite: 0.5,
     mimicMercy: true,

@@ -12,6 +12,7 @@ import { metaLevel } from '../systems/meta';
 import { EnemyDef, EQUIP_SLOTS, EquipSlot, Item } from '../types';
 import type { World } from './world';
 import { GUARD_DOWN, TRAPS } from './world';
+import * as Tallyman from './tallyman';
 import * as Combat from './combat';
 import * as EnemyAi from './enemy-ai';
 
@@ -61,6 +62,7 @@ export function castWardcry(w: World): void {
   const e = enemyAt(w.floor, front.x, front.y);
   if (!e) return;
   const enemy = Combat.view(w, e);
+  if (enemy.unkillable) return Tallyman.struck(w, e);
   if (enemy.behavior === 'boss') {
     e.attackCd = Math.max(e.attackCd, 0.5);
     return;

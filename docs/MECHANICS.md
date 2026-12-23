@@ -433,6 +433,7 @@ reflects a bolt, so these are a floor on what a person manages.
 | Drowned Bones | 1–3 | 34 | 8 | 3 | blunt | undead: **blunt ×1.5**, slash ×0.6, pierce ×0.55, **fire ×1.4**, frost ×0.6, **holy ×2**, shadow ×0.5 | melee | 0.7 | 1 | 0.7 | 6 |
 | Gravecaller | 2–5 | 34 | 7 | 3 | shadow | undead: **blunt ×1.5**, slash ×0.6, pierce ×0.55, **holy ×2**, shadow ×0.5 | ranged | 0.6 | 1 | 0.5 | 8 |
 | Your Shade | 1–6 | 60 | 12 | 6 | shadow | **holy ×1.5**, shadow ×0.5 | melee | 0.6 | 0.9 | 0.5 | 7 |
+| The Tallyman | 3–5 | 100 | 24 | 0 | shadow | — | melee | 0.75 | 1.1 | 0.36 | 99 |
 | Goblin Quartermaster | 2–5 | 70 | 10 | 6 | slash | **slash ×1.4**, pierce ×1.25 | melee | 0.5 | 0.8 | 0.45 | 8 |
 | The Hoarder | 2–5 | 90 | 8 | 4 | pierce | slash ×1.3, pierce ×1.2 | skittish | 0.5 | 0.8 | 0.42 | 7 |
 | The Rat King | 2–3 | 110 | 11 | 3 | pierce | slash ×1.3, pierce ×1.15 | melee | 0.7 | 1.1 | 0.9 | 6 |
@@ -498,6 +499,7 @@ A monster lighter than **55 health** (`STAGGER_HP`) is knocked out of its wind-u
 | Drowned Bones | bone 50% (1–2) | 0–5 | 2.5% |
 | Gravecaller | bone 50% (1–2), ancient tome 6%, shadow essence 4% | 2–10 | 4% |
 | Your Shade | — | 0–0 | — |
+| The Tallyman | — | 0–0 | — |
 | Goblin Quartermaster | copper ore 60% (2–3), iron ore 40% (1–2) | 15–40 | 25% |
 | The Hoarder | gold nugget 50% (1–2) | 20–50 | 20% |
 | The Rat King | rat hide 100% (3–5), bone 60% (2–3) | 15–40 | 20% |
@@ -619,6 +621,26 @@ When a floor from **depth 2 to 5** is first generated in a delve, it has a **40%
 **The Rat King rolls on his own** (`ratking:<runSeed>:<depth>`, `placeRatKing`): **45%** on a Burrows floor at depth 2 or 3 (27% on Normal), never on a floor that has another lieutenant or a strange floor, and at most one a delve. He keeps to the biggest room far from the stair, walks slowly (0.9s a step), and until he notices you his squeal can be heard every 5s from within 16 steps. His clue: *"Something with far too many feet is dragging itself about down here."*
 
 Clues: *"The goblins here move in formation. Somewhere on this floor, someone is giving orders."* and *"Coin scrapes across stone somewhere on this floor. Leave nothing lying around."*
+
+### The Tallyman
+
+*Files: `src/world/tallyman.ts`, `untouchable` in `src/world/boss.ts`*
+
+The one thing that cannot be killed. He comes for a floor you have stayed on too long: **depths 3 to 5**, on Hard and Hardcore only, never on a strange floor or the throne.
+
+| Time on the floor | What happens |
+|---|---|
+| 6:00 | A bell is struck and the torches gutter |
+| 7:15 | The bell again: time to go |
+| 8:00 | **He arrives**, 14 to 26 walking steps away, out of sight, and farther than you are from the stairs nearest you |
+
+- **He always knows where you are,** and walks at 0.36s a step against your 0.24s (0.30s backwards).
+- **Nothing hurts him:** blows, throws, spells, fire and traps do nothing, and nothing calms, blinds, chills, hexes or pushes him. Closed doors open for him; locked ones do not. Monsters in his way change places with him.
+- **He hits like a bull** (24 attack, shadow, 0.75s wind-up). A guard works as usual. A parry holds him for a second, and a dodge goes past him.
+- **The stairs lose him,** and so does leaving the delve. The next floor's clock is its own; the floor you lost him on keeps half of his (4:00), so he comes back to it sooner.
+- **Getting away from him** the first time writes his page in the codex. He carries a scythe, a ledger and nothing you can have.
+- The clock (`Floor.linger`) is the floor's own time, saved with it. It stops when the game is paused.
+- HE SPEAKS LIKE THIS, and is always polite about it.
 
 ### The Gravecaller and remains
 
@@ -1650,6 +1672,7 @@ Normal is for someone who wants the dungeon, the loot and the town without the r
 | Throne | the fog lets you back out; his later phases keep the first phase's wind-up, recovery and moves, never raise a shield and never fling pitch (the dark, the Shadow Step, the sprites and the lines stay) | you still cannot strike or be struck across the threshold |
 | Mimic bite | ×0.5, and never kills | on top of the damage multiplier; at worst it leaves you on 1 health |
 | Elites / lieutenants | ×0.5 / ×0.6 chance | Seals still add on top |
+| **The Tallyman** | never comes | `tallyman`; on Hard he comes after 8 minutes on a floor from depth 3 to 5 |
 | **Gear wear** | none | nothing loses durability; every piece is mended whole as a delve starts and when you switch to Normal; the forge has no Repairs bench; tooltips hide condition; a blow on a chest spills coin instead of denting gear; the Sigil of Temper stops dropping and the Unbroken oath is not offered |
 | Gold / find / gear odds | ×1.2 / +25 / ×1.25 | |
 | **Death** | keep the pack, lose 10% of carried gold | the Shade holds the tenth |
