@@ -9,7 +9,6 @@ import { manhattan } from '../core/math';
 import { BURN_SECONDS, BURN_SHARE, CHILL_SECONDS, conduitSpell, ConduitSpellDef, findConduitSpell, HEX_SECONDS, WEAVE_SECONDS, WEAVE_SHARE } from '../data/conduit-spells';
 import { enemyDef } from '../data/enemies';
 import { rite, RiteDef } from '../data/rites';
-import { recordDamageDealt } from '../systems/bestiary';
 import { playerHitsEnemy } from '../systems/combat';
 import { blocksMove, blocksSight, defensePower, enemyAt, EnemyState, inRoom } from '../systems/dungeon';
 import { metaLevel } from '../systems/meta';
@@ -190,7 +189,7 @@ export function castJudgement(w: World, def: RiteDef, grade: RiteGrade, charges:
     if (grade === 'full' && judgementEnds(e)) {
       const dealt = Math.max(1, e.hp);
       w.hurt(e, dealt, 'Judged', def.color);
-      recordDamageDealt(w.state.bestiary, Combat.view(w, e).id, dealt);
+      w.recordDealt(Combat.view(w, e).id, dealt);
       EnemyAi.markRemains(w, e, 'sanctified');
       Combat.killEnemy(w, e);
       ended++;
@@ -199,7 +198,7 @@ export function castJudgement(w: World, def: RiteDef, grade: RiteGrade, charges:
     const hit = playerHitsEnemy(w.rng, view, 1, Combat.view(w, e), defensePower(e.power) * w.diff.enemyDefense);
     if (stat.undead) hit.damage *= 2;
     w.hurt(e, hit.damage, hit.crit ? `${hit.damage}!` : `${hit.damage}`, hit.crit ? '#ffe040' : def.color);
-    recordDamageDealt(w.state.bestiary, Combat.view(w, e).id, hit.damage);
+    w.recordDealt(Combat.view(w, e).id, hit.damage);
     if (e.hp <= 0) {
       EnemyAi.markRemains(w, e, 'sanctified');
       Combat.killEnemy(w, e);
@@ -260,7 +259,7 @@ export function landMeteor(w: World, fx: SpellFx): void {
   e.alert = 8;
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;
-  recordDamageDealt(w.state.bestiary, Combat.view(w, e).id, damage);
+  w.recordDealt(Combat.view(w, e).id, damage);
   if (damage > 0) e.burn = { t: BURN_SECONDS, left: (e.burn?.left ?? 0) + Math.max(1, Math.round(damage * BURN_SHARE)), acc: e.burn?.acc ?? 0 };
   if (e.hp <= 0) Combat.killEnemy(w, e);
   else Hazards.slip(w, e);
@@ -373,7 +372,7 @@ export function spellLands(w: World, spell: ConduitSpellDef, e: EnemyState, play
   e.alert = 8;
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;
-  recordDamageDealt(w.state.bestiary, def.id, hit.damage);
+  w.recordDealt(def.id, hit.damage);
   w.sfx(hit.crit ? 'crit' : 'hit', e.x, e.y);
   Vitals.leech(w, player.stats.leech, hit.damage, hpBefore);
   if (spell.id === 'ember_bolt' && hit.damage > 0) {

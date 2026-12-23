@@ -234,6 +234,11 @@ export const ITEM_BASES: ItemBaseDef[] = [
     base: { defense: 1 }, perTier: { defense: 1 }, primary: ['hide', 'cloth'], value: 9, minDepth: 1, weight: 3,
   },
   {
+    // Off the Rat King's head: see UNIQUES. Never in the ordinary pool.
+    id: 'rat_hat', name: 'Rat Hat', slot: 'head', icon: 'ic_rat_hat',
+    base: { defense: 2 }, perTier: { defense: 1 }, primary: ['hide'], value: 40, minDepth: 2, weight: 0,
+  },
+  {
     id: 'helm', name: 'Helm', slot: 'head', icon: 'ic_helm',
     base: { defense: 4 }, perTier: { defense: 2 }, primary: ['metal'], value: 30, minDepth: 2, weight: 1.7,
   },

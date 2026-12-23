@@ -21,6 +21,8 @@ export interface TouchHandlers {
   guardPending(on: boolean): void;
   /** An edge button held or released: a strafe or a turn, depending on what the pad's swipe does. */
   side(move: TouchMove, on: boolean): void;
+  /** Dash the way the stick is pushed, or forward. */
+  dodge(): void;
   /** Hurl one shaft from the belt. */
   hurl(): void;
   /** Call every landed shaft back off this floor. */
@@ -53,6 +55,8 @@ export interface TouchTools {
   spells: number;
   /** A rite trace may open now (or one is open): the Rite button shows. */
   rite: boolean;
+  /** You could dodge now: off cooldown, with the breath for it. */
+  dodge: boolean;
   /** A Wand or Rod is worn: the guard never stays up, a tap only parries. */
   parryOnly: boolean;
   /** Item icon to show on the guard button while parry-only, if any. */
@@ -271,6 +275,7 @@ export class TouchControls {
   private riteBtn: HTMLButtonElement;
   private spellArt = '';
   private blockBtn: HTMLButtonElement;
+  private dodgeBtn: HTMLButtonElement;
   private blockIcon = h('span', { class: 'tblock-icon' });
   private blockArt = 'ic_buckler';
   private toolsKey = '';
@@ -323,7 +328,6 @@ export class TouchControls {
     this.blockIcon.append(artImg('ic_buckler', undefined, 36));
     block.append(this.blockIcon);
     block.title = 'Block';
-    const actions = h('div', { class: 'actions' }, block, this.main);
 
     const tap = (label: string, fn: () => void) => {
       const b = h('button', { class: 'tbtn small', text: label });
@@ -335,6 +339,10 @@ export class TouchControls {
       });
       return b;
     };
+    // On the press, not the lift: a dodge answers a blow already on its way.
+    this.dodgeBtn = hold('ddg', () => hd.dodge());
+    this.dodgeBtn.textContent = 'Dodge';
+    const actions = h('div', { class: 'actions' }, this.dodgeBtn, block, this.main);
     const menu = h('div', { class: 'tmenu' }, tap('Pack', () => hd.open('inventory')), tap('Map', () => hd.open('map')), tap('☰', () => hd.open('help')));
 
     this.throwBtn = tap('Throw', () => hd.hurl());
@@ -442,7 +450,7 @@ export class TouchControls {
 
   /** Show only the situational buttons that would do something. */
   setTools(t: TouchTools): void {
-    const key = `${t.thrown}${t.landed}${t.calling}${t.sigil}${t.spell}${t.spellReady}${t.spells}${t.parryOnly}${t.guardIcon}${t.rite}`;
+    const key = `${t.thrown}${t.landed}${t.calling}${t.sigil}${t.spell}${t.spellReady}${t.spells}${t.parryOnly}${t.guardIcon}${t.rite}${t.dodge}`;
     if (key === this.toolsKey) return;
     this.toolsKey = key;
     this.throwBtn.hidden = !t.thrown;
@@ -467,6 +475,7 @@ export class TouchControls {
     this.blockBtn.classList.toggle('parry', t.parryOnly);
     this.blockBtn.title = t.parryOnly ? 'Parry (tap)' : 'Block';
     this.riteBtn.hidden = !t.rite;
+    this.dodgeBtn.classList.toggle('spent', !t.dodge);
   }
 
   /** Show a sword when the main button will swing, or a word when it will interact. */

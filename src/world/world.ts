@@ -29,6 +29,7 @@
  * in its module, not on World; World keeps a one-line delegate only where
  * outside code calls it.
  */
+import { recordDamageDealt } from '../systems/bestiary';
 import { Rng, createRng, hashString } from '../core/rng';
 import { gold } from '../core/format';
 import { Dir, DIR_NAMES, DX, DY, turnAround, turnLeft, turnRight } from '../core/dir';
@@ -238,6 +239,10 @@ export interface PlayerAnim {
   parryInvulnT: number;
   /** Seconds of shield-bash stun: no moving, swinging or guarding. */
   stunT: number;
+  /** The step under way is a dodge: blows and bolts miss until it lands. */
+  dodging: boolean;
+  /** Seconds until you can dodge again. */
+  dodgeCd: number;
   steps: number;
   /** Parries banked by a blade that feeds on them. Never saved: a fight's state. */
   parryStacks: number;
@@ -265,6 +270,20 @@ export interface PlayerAnim {
 
 const STEP_TIME = 0.24;
 const TURN_TIME = 0.17;
+/**
+ * Dodge: one tile, fast, the way you are pushing (forward if you are not).
+ * Nothing that swings or flies touches you on the way. Into a monster, it
+ * carries you past it to the tile behind and turns you round to face its
+ * back, for more breath. The cooldown is what keeps it a choice: a step back,
+ * a block and a parry all cost less, and only the parry opens the thing up.
+ */
+export const DODGE_TIME = 0.16;
+export const DODGE_THROUGH_TIME = 0.24;
+export const DODGE_STAMINA = 20;
+export const DODGE_THROUGH_STAMINA = 35;
+export const DODGE_COOLDOWN = 1.2;
+/** A press this long before it can happen (mid-step, or cooling down) still counts. */
+export const DODGE_BUFFER = 0.25;
 /** Pause between repeated turns while a turn is held, so you can stop where you want. */
 const TURN_REPEAT = 0.16;
 /**
@@ -554,7 +573,7 @@ export class World {
       attack: 'idle', attackT: 0, attackDur: 0, attackPower: 1, attackThrow: false, retrieving: null, attackRecovery: 0,
       attackBase: null, attackSpell: null, weave: null, attackWeaponUid: null, attackSnapshot: null,
       blockRaise: 0, blockT: Infinity, parryArmed: false, parryCd: 0,
-      rangedParryT: 0, parryInvulnT: 0, stunT: 0, steps: 0, parryStacks: 0, chargeStacks: 0,
+      rangedParryT: 0, parryInvulnT: 0, stunT: 0, dodging: false, dodgeCd: 0, steps: 0, parryStacks: 0, chargeStacks: 0,
       sinceStamina: 10, windedCd: 0, recall: null, cast: null, snuffT: 0, unseenT: 0, riposteT: 0, riposteSwing: false, bulwarkT: 0, ward: null, transition: null,
       sip: null, chew: null, draught: null,
     };
@@ -605,7 +624,7 @@ export class World {
     this.player.y = y;
     this.player.facing = facing;
     const yaw = facing * (Math.PI / 2);
-    Object.assign(this.anim, { fromX: x, fromY: y, moveT: 1, yaw, yawFrom: yaw, yawTo: yaw, turnT: 1 });
+    Object.assign(this.anim, { fromX: x, fromY: y, moveT: 1, dodging: false, yaw, yawFrom: yaw, yawTo: yaw, turnT: 1 });
   }
 
   refreshDerived(): void {
@@ -707,6 +726,12 @@ export class World {
     this.emit({ type: 'float', x: e.x, y: e.y, text, color });
   }
 
+  /** Damage you dealt: filed in the codex, and noticed by whoever is keeping score. */
+  recordDealt(enemyId: string, dealt: number): void {
+    recordDamageDealt(this.state.bestiary, enemyId, dealt);
+    if (dealt > 0) EnemyAi.ratsNotice(this, enemyId);
+  }
+
   msg(text: string, color?: string): void {
     this.emit({ type: 'msg', text, color });
   }
@@ -731,6 +756,63 @@ export class World {
     if (this.riteDraw) return;
     this.held.add(a);
     this.queued = a;
+  }
+
+  /** Seconds a dodge press has left to find its moment, or 0. */
+  private dodgeBuffered = 0;
+
+  /** Dodge at the next moment you can: now, or as the step under way lands. */
+  dodge(): void {
+    if (this.riteDraw || this.busy) return;
+    this.dodgeBuffered = DODGE_BUFFER;
+  }
+
+  /**
+   * Try the buffered dodge. True when it happened. A press that cannot work
+   * (a wall, no room behind the monster, no breath) is dropped, not retried.
+   */
+  private tryDodge(): boolean {
+    const a = this.anim;
+    if (a.dodgeCd > 0) return false;
+    this.dodgeBuffered = 0;
+    const p = this.player;
+    const push = (['left', 'right', 'back', 'forward'] as const).find((m) => this.held.has(m)) ?? 'forward';
+    const dir = this.moveDir(push);
+    const near = { x: p.x + DX[dir], y: p.y + DY[dir] };
+    const far = { x: p.x + 2 * DX[dir], y: p.y + 2 * DY[dir] };
+    const open = (t: { x: number; y: number }) => !blocksMove(this.floor, t.x, t.y);
+    if (!open(near)) return false;
+    const foe = enemyAt(this.floor, near.x, near.y);
+    if (foe && (Boss.protectedByFog(this, foe) || !open(far) || enemyAt(this.floor, far.x, far.y))) {
+      this.msg('There is no room to get past it.', '#888');
+      return false;
+    }
+    const cost = foe ? DODGE_THROUGH_STAMINA : DODGE_STAMINA;
+    if (p.stamina < cost) {
+      if (a.windedCd <= 0) {
+        a.windedCd = 1.6;
+        this.sfx('winded');
+      }
+      return false;
+    }
+    p.stamina -= cost;
+    a.sinceStamina = 0;
+    a.dodgeCd = DODGE_COOLDOWN;
+    a.dodging = true;
+    this.queued = null;
+    const to = foe ? far : near;
+    this.startStep(to.x, to.y, foe ? DODGE_THROUGH_TIME : DODGE_TIME);
+    if (foe) {
+      // Past it, you come round to face its back.
+      p.facing = turnAround(dir);
+      a.yawFrom = a.yaw;
+      // The short way round, whichever way you were looking.
+      const turn = p.facing * (Math.PI / 2) - a.yaw;
+      a.yawTo = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn));
+      a.turnT = 0;
+    }
+    this.sfx('dodge');
+    return true;
   }
 
   release(a: Action | 'block'): void {
@@ -916,6 +998,7 @@ export class World {
     // Block raise/lower, and the parry window that opens as the guard comes up.
     // A bashed head guards nothing: stun drops the shield and locks it down.
     a.stunT = Math.max(0, a.stunT - dt);
+    a.dodgeCd = Math.max(0, a.dodgeCd - dt);
     a.rangedParryT = Math.max(0, a.rangedParryT - dt);
     a.parryInvulnT = Math.max(0, a.parryInvulnT - dt);
     // A sip is a commitment: the guard stays down for the whole 0.5s, so a
@@ -958,10 +1041,13 @@ export class World {
     // A buffered sip holds the next step, or a held walk key would start a new
     // step on the very tick the last one landed and the sip would never fit.
     if (!this.moving && a.transition === null && a.stunT <= 0 && !a.cast && a.sip === null && !a.chew && this.sipBuffered <= 0) {
-      const next = this.queued ?? this.heldMove();
-      this.queued = null;
-      if (next) this.doAction(next);
+      if (!(this.dodgeBuffered > 0 && this.tryDodge())) {
+        const next = this.queued ?? this.heldMove();
+        this.queued = null;
+        if (next) this.doAction(next);
+      }
     }
+    this.dodgeBuffered = Math.max(0, this.dodgeBuffered - dt);
 
     // Attack timeline.
     if (a.attack !== 'idle') {
@@ -1082,8 +1168,7 @@ export class World {
       Traps.reveal(this);
       return;
     }
-    const dir: Dir =
-      act === 'forward' ? p.facing : act === 'back' ? turnAround(p.facing) : act === 'left' ? turnLeft(p.facing) : turnRight(p.facing);
+    const dir = this.moveDir(act);
     const nx = p.x + DX[dir];
     const ny = p.y + DY[dir];
     if (blocksMove(this.floor, nx, ny) || enemyAt(this.floor, nx, ny)) {
@@ -1092,21 +1177,33 @@ export class World {
       if (d && !d.open && act === 'forward') this.interact();
       return;
     }
+    this.startStep(nx, ny, STEP_TIME * (act === 'back' ? 1.25 : 1));
+  }
+
+  private moveDir(m: Move): Dir {
+    const f = this.player.facing;
+    return m === 'forward' ? f : m === 'back' ? turnAround(f) : m === 'left' ? turnLeft(f) : turnRight(f);
+  }
+
+  /** Set off for a tile, `seconds` away before armour and haste have their say. */
+  private startStep(x: number, y: number, seconds: number): void {
+    const p = this.player;
     if (this.anim.recall !== null) {
       this.anim.recall = null;
       this.msg('The recall fizzles as you move.', '#888');
     }
     this.anim.fromX = p.x;
     this.anim.fromY = p.y;
-    p.x = nx;
-    p.y = ny;
+    p.x = x;
+    p.y = y;
     this.anim.moveT = 0;
     const encumbered = this.derived.stats.speed < -12;
-    this.anim.moveDur = STEP_TIME * (act === 'back' ? 1.25 : 1) * (encumbered ? 1.2 : 1) * this.derived.traits.haste;
+    this.anim.moveDur = seconds * (encumbered ? 1.2 : 1) * this.derived.traits.haste;
   }
 
   /** Called when a step completes. */
   private arrive(): void {
+    this.anim.dodging = false;
     this.trail.push({ x: this.player.x, y: this.player.y, facing: this.player.facing, time: this.run.stats.time });
     this.trail = this.trail.filter((p) => this.run.stats.time - p.time <= 2.1).slice(-5);
     const p = this.player;
@@ -1184,6 +1281,7 @@ export class World {
       Features.placeHunterMark(this, run.floors[run.depth - 1]!);
       Features.placeRiteCarving(this, run.floors[run.depth - 1]!);
       Features.placeLieutenant(this, run.floors[run.depth - 1]!);
+      Features.placeRatKing(this, run.floors[run.depth - 1]!);
       if (!run.shadePlaced && placeShade(this.state, run.floors[run.depth - 1]!, run.seed, this.difficultyId)) {
         run.shadePlaced = true;
         this.msg('Something that wears your shape waits on this floor, holding what you lost.', '#9ab8ff');

@@ -115,8 +115,9 @@ describe('a Legendary roll becomes a relic', () => {
 
 describe('the Ashen King always gives up a new one', () => {
   it('drops a relic the playthrough has not held', () => {
-    const seen = UNIQUES.slice(0, UNIQUES.length - 1).map((u) => u.id);
-    const last = UNIQUES[UNIQUES.length - 1].id;
+    // The last one he could give: a relic locked to one source is never his.
+    const last = UNIQUES.filter((u) => !u.only).at(-1)!.id;
+    const seen = UNIQUES.map((u) => u.id).filter((id) => id !== last);
     for (let seed = 1; seed <= 10; seed++) {
       const loot = rollEnemyLoot(createRng(seed), enemyDef(BOSS_ID), 6, 0, undefined, {}, {}, seen);
       const relics = loot.items.map(uniqueOf).filter(Boolean);

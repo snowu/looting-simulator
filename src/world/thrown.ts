@@ -7,7 +7,6 @@
 import { DX, DY } from '../core/dir';
 import { itemBase } from '../data/items';
 import { RETRIEVAL_MULT } from '../data/properties';
-import { recordDamageDealt } from '../systems/bestiary';
 import { playerHitsEnemy } from '../systems/combat';
 import { defensePower, EnemyState } from '../systems/dungeon';
 import { wearItem } from '../systems/items';
@@ -198,7 +197,7 @@ export function thrownHit(w: World, pr: Projectile, e: EnemyState): void {
   e.alert = 8;
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;
-  recordDamageDealt(w.state.bestiary, def.id, hit.damage);
+  w.recordDealt(def.id, hit.damage);
   w.sfx(hit.crit ? 'crit' : 'hit', e.x, e.y);
   Vitals.leech(w, player.stats.leech, hit.damage, hpBefore);
   wearThrown(w, pr.weaponUid);

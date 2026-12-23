@@ -14,7 +14,7 @@ import { enemyDef, enemyView } from '../data/enemies';
 import { DUELIST_KILLS, HUNTER_MARKS, OATHS } from '../data/oaths';
 import { BULWARK_MULT, BULWARK_SOAK, BULWARK_WINDOW, COUNTERCHARM_CHARGES, EXECUTION_REFUND_MULT, RIPOSTE_MULT, RIPOSTE_WINDOW } from '../data/properties';
 import { PLAYER_SLIP_SECONDS } from '../data/surfaces';
-import { recordDamageDealt, recordDamageTaken, recordDeath as recordBestiaryDeath, recordKill as recordBestiaryKill } from '../systems/bestiary';
+import { recordDamageTaken, recordDeath as recordBestiaryDeath, recordKill as recordBestiaryKill } from '../systems/bestiary';
 import { enemyHitsPlayer, playerHitsEnemy } from '../systems/combat';
 import { recordKill } from '../systems/contracts';
 import { blocksSight, crackAt, defensePower, enemyAt, EnemyState, isVessel, lurkerAt, propAt } from '../systems/dungeon';
@@ -276,7 +276,7 @@ export function shieldChip(w: World, e: EnemyState, def: EnemyDef, chips = 1, po
   e.lastSeenY = w.player.y;
   const life = w.state.lifetime;
   if (dmg > (life.bestHit ?? 0)) life.bestHit = dmg;
-  recordDamageDealt(w.state.bestiary, def.id, dmg);
+  w.recordDealt(def.id, dmg);
   w.emit({ type: 'float', x: e.x, y: e.y, text: `${dmg}`, color: '#9a9aa8' });
   w.sfx('block', e.x, e.y);
   // Leech off a shield is still leech: it heals through heal(), like the
@@ -395,7 +395,7 @@ export function hitEnemy(w: World, e: EnemyState, neverBash = false, chips = w.d
   if ((striker.stats.frost ?? 0) > 0) Hazards.elementReaches(w, e.x, e.y, 'frost');
   const life = w.state.lifetime;
   if (hit.damage > (life.bestHit ?? 0)) life.bestHit = hit.damage;
-  recordDamageDealt(w.state.bestiary, def.id, hit.damage);
+  w.recordDealt(def.id, hit.damage);
   e.hurtT = 0.3;
   e.alert = 8;
   e.lastSeenX = w.player.x;
@@ -488,6 +488,9 @@ w: World,
   spare = false,
 ): void {
   const p = w.player;
+  // Mid-dodge you are not where the blow lands. Checked before the parry, so a
+  // dodge never spends one.
+  if (!unavoidable && w.anim.dodging) return;
   // A parry denies the hit outright and leaves the attacker open.
   if (!unavoidable && parries(w, fromX, fromY)) {
     parryFlourish(w, fromX, fromY);

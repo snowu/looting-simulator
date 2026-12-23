@@ -71,6 +71,8 @@ export interface UniqueTraits {
    * costs instead, when a cast finds the conduit short. 0 means no relic.
    */
   bloodCast: number;
+  /** The Rat Hat: rats leave you be until you hurt one. */
+  ratFriend: boolean;
 }
 
 export function emptyTraits(): UniqueTraits {
@@ -97,6 +99,7 @@ export function emptyTraits(): UniqueTraits {
     countercharm: false,
     requiem: false,
     bloodCast: 0,
+    ratFriend: false,
   };
 }
 
@@ -173,6 +176,9 @@ function traitsOf(eq: Equipment, twoHanded = false): UniqueTraits {
         break;
       case 'blood_cast':
         t.bloodCast = Math.max(t.bloodCast, u.power);
+        break;
+      case 'rat_friend':
+        t.ratFriend = true;
         break;
       // never_dulls is a property of the item, handled in maxDurability.
       case 'never_dulls':
