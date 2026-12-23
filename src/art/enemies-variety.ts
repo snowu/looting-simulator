@@ -214,7 +214,80 @@ const hoarderSack = rows(`
   ..QQQQQQQQ..
 `);
 
+/**
+ * The Rat King: one crowned rat riding a heap of four lesser ones, their tails
+ * tied in the pink knot above. In the attack every mouth in the heap opens.
+ */
+const ratKingColors = { Y: '#e8c060', Z: '#9a7420', R: '#c03028fa', P: '#e0a0a0' };
+const ratKingHeap = rows(`
+  ....kkkkkkkkkkkkkkkkkkkkkkkk....
+  ..kkaaabbaaabbbaabbbaaabbaaakk..
+  .kaabbaaabbaaaabbaaaabbaaabbaak.
+  .kabaaabbaaaabbaaabbaaaabbaaabk.
+  kaaabbaaabbbaaabbaaabbbaaabbaaak
+  kabbaaabbaaabbaaaabbaaabbaaabbak
+  kaaabbaaaabbaaabbaaabbaaaabbaaak
+  kabaaabbaaabbaaaabbaaabbaaabaabk
+  kaabbaaaabbaaabbaaabbaaaabbaabak
+  kabaaabbaaaabbaaaabbaaabbaaabbak
+  .kaabbaaabbaaabbaaabbaaaabbaaak.
+  .kabaaabbaaabbaaabbaaabbaaabbak.
+  ..kaaabaaabbaaabaaabbaaabaaaak..
+  ..kpkkkpkkkkkpkkkkpkkkkkpkkkpk..
+`);
+const ratKingTails = rows(`
+  .kkk......kkkk......kkk.
+  kpPpkk..kkpPPpkk..kkpPpk
+  kpkkppkkppkkkkppkkppkkpk
+  .k..kkppkkppppkkppkk..k.
+  ......kkppkkkkppkk......
+  ........kkppppkk........
+`);
+const ratKingCrown = rows(`
+  k..k..k..k
+  YkkYkkYkkY
+  YYkYYYYkYY
+  ZYYYRRYYYZ
+  kZZZZZZZZk
+`);
+const courtRat = rows(`
+  .kk.....kk.
+  kcck...kcck
+  kpbkkkkkbpk
+  .kbbcccbbk.
+  .kbrbcbrbk.
+  .kbbcdcbbk.
+  ..kxbqbxk..
+  ...kwkwk...
+`);
+const courtRatBite = rows(`
+  .kk.....kk.
+  kcck...kcck
+  kpbkkkkkbpk
+  .kbrbcbrbk.
+  .kbbcdcbbk.
+  .kwmwmwmwk.
+  .kmmmmmmmk.
+  ..kwmwmwk..
+  ...kkkkk...
+`);
+/** The rat's own face, off its painted frame: whole down to the brow, then without the flanks and tail. */
+const ratFace = (id: string, from: number, brow: number, to: number) =>
+  original.get(id)!.rows.slice(from, to).map((r, i) => (from + i < brow ? r : `......${r.slice(6, 26)}......`));
+function ratKing(face: string[], tailsY: number, court: string[], crownY: number): string[] {
+  let r = stamp(fill(32, 32), ratKingTails, 4, tailsY);
+  r = stamp(r, ratKingHeap, 0, 18);
+  r = stamp(r, court, 0, 14);
+  r = stamp(r, court, 21, 14);
+  r = stamp(r, face, 0, 6);
+  r = stamp(r, court, 4, 23);
+  r = stamp(r, court, 17, 23);
+  return stamp(r, ratKingCrown, 11, crownY);
+}
+
 export const ENEMY_ART_VARIETY: ArtDef[] = [
+  { id: 'ratking_0', palette: { ...original.get('rat_0')!.palette, ...ratKingColors }, rows: ratKing(ratFace('rat_0', 7, 17, 27), 3, courtRat, 8) },
+  { id: 'ratking_atk', palette: { ...original.get('rat_atk')!.palette, ...ratKingColors }, rows: ratKing(ratFace('rat_atk', 10, 18, 30), 0, courtRatBite, 5) },
   frame('quartermaster_0', 'goblin_0', quartermasterBanner, 0, 2, quartermasterColors),
   frame('quartermaster_atk', 'goblin_atk', quartermasterBanner, 0, 2, quartermasterColors),
   frame('hoarder_0', 'rat_0', hoarderSack, 10, 6, hoarderColors),

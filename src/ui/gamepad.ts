@@ -6,7 +6,7 @@
  * covers both. Touch controls stay as-is; this is additive.
  *
  * Standard mapping (Xbox-style labels, PlayStation in brackets):
- * - Left stick Y: step forward / back; D-pad Up: step forward
+ * - Left stick Y: step forward / back; D-pad Up: use the next quick-slot item
  * - D-pad Down: tap to cast the selected battle spell, hold to select the next
  * - Left stick X: strafe left / right
  * - Right stick X / D-pad Left-Right: turn
@@ -18,7 +18,8 @@
  * - LB (L1): throw one shaft
  * - RB (R1, hold): call shafts back, release to stop
  * - LT (L2, hold): block (time the raise to parry)
- * - Start: pause / help, Select/Back: pack & gear, L3: map, R3: quick-use
+ * - Start: pause / help, Select/Back: pack & gear, L3: map
+ * - R3: dodge the way the left stick is pushed
  * - B (Circle): sip the flask (back / close inside panels)
  */
 
@@ -118,9 +119,8 @@ export function snapshotPad(pad: RawPad | null, prevButtons: Set<number>): PadSn
   if (strafe) moves.add(strafe);
   const turn = stickXToTurn(ax(2));
   if (turn) moves.add(turn);
-  if (btn(pad, PAD_BUTTONS.dUp)) moves.add('forward');
-  // D-pad Down is the cast button in the dungeon (see SPELL_HOLD), so it no
-  // longer steps back; the left stick does that, as it always did.
+  // D-pad Up is the quick slot and Down the cast button (see SPELL_HOLD), so
+  // neither steps; the left stick does that, as it always did.
   if (btn(pad, PAD_BUTTONS.dLeft)) moves.add('turnLeft');
   if (btn(pad, PAD_BUTTONS.dRight)) moves.add('turnRight');
   // Bumpers stay combat-bound (LB throw, RB retrieve) so they never turn.
@@ -153,6 +153,7 @@ export interface PadContext {
   attack: () => void;
   interact: () => void;
   hurl: () => void;
+  dodge: () => void;
   setRetrieve: (held: boolean) => void;
   setBlock: (on: boolean) => void;
   castSigil: () => void;
@@ -361,7 +362,8 @@ export class GamepadController {
     if (edge(P.select)) ctx.toggleInventory();
     if (edge(P.start)) ctx.toggleHelp();
     if (edge(P.l3)) ctx.toggleMap();
-    if (edge(P.r3)) ctx.quickUseNext();
+    if (edge(P.r3)) ctx.dodge();
+    if (edge(P.dUp)) ctx.quickUseNext();
   }
 
   /**
@@ -483,7 +485,7 @@ export class GamepadController {
 }
 
 export const GAMEPAD_HELP_ROWS: [string, string][] = [
-  ['Left stick ↑ ↓ / D-pad ↑', 'Step forward / back'],
+  ['Left stick ↑ ↓', 'Step forward / back'],
   ['Left stick ← →', 'Strafe'],
   ['Right stick ← → / D-pad ← →', 'Turn'],
   ['A / RT', 'Swing — or Loot / Open when facing something'],
@@ -496,6 +498,7 @@ export const GAMEPAD_HELP_ROWS: [string, string][] = [
   ['Select', 'Pack & gear'],
   ['L3', 'Map'],
   ['Start', 'Pause / help'],
-  ['R3', 'Use next quick-slot item'],
+  ['R3', 'Dodge the way you push the left stick, or forward past what is in front of you'],
+  ['D-pad ↑', 'Use next quick-slot item'],
   ['B', 'Sip the flask (Close / back in menus)'],
 ];

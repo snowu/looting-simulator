@@ -10,7 +10,7 @@ import { itemBase } from './data/items';
 import { quirkDef } from './data/quirks';
 import { findRite, type RiteDef } from './data/rites';
 import { recogniseRite, type RiteGrade, type TracePoint } from './systems/rite-draw';
-import { World, WorldEvent } from './world/world';
+import { DODGE_STAMINA, World, WorldEvent } from './world/world';
 import { DungeonRenderer } from './render/dungeon-renderer';
 import { RiteFire } from './render/rite-fire';
 import { createTitleDungeon } from './render/title-dungeon';
@@ -157,6 +157,7 @@ const touch = new TouchControls(app, {
     if (d) touchHold(d, true);
   },
   side: (m, on) => touchHold(m, on),
+  dodge: () => world?.dodge(),
   hurl: () => world?.hurl(),
   retrieve: (held) => world?.retrieve(held),
   sigil: () => world?.castSigil(),
@@ -448,6 +449,7 @@ const padCtx: PadContext = {
   attack: () => world?.attack(),
   interact: () => world?.interact(),
   hurl: () => world?.hurl(),
+  dodge: () => world?.dodge(),
   setRetrieve: (held) => world?.retrieve(held),
   setBlock: (on) => world?.setBlock(on),
   castSigil: () => world?.castSigil(),
@@ -1321,6 +1323,7 @@ function frame(now: number): void {
         spell: world.selectedSpell()?.icon ?? null,
         spellReady: world.spellReady(),
         spells: world.conduitSpells().length,
+        dodge: world.anim.dodgeCd <= 0 && world.player.stamina >= DODGE_STAMINA,
         parryOnly: world.derived.conduitHand === 'offhand',
         guardIcon: world.derived.conduitHand === 'offhand' && world.state.equipment.offhand
           ? itemBase(world.state.equipment.offhand.ref).icon
@@ -1472,6 +1475,9 @@ window.addEventListener('keydown', (e) => {
     case 'r':
       if (!e.repeat) world.retrieve();
       break;
+    case 'v':
+      if (!e.repeat) world.dodge();
+      break;
     case 'g':
       if (!e.repeat) world.castSigil();
       break;
@@ -1517,6 +1523,10 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!world || world.riteDraw || overlays.isOpen || isSettingsOpen() || e.pointerType !== 'mouse') return;
   if (mode === 'dungeon' && !touchMode) pointerLock.request();
   if (e.button === 0) world.attack();
+  if (e.button === 1) {
+    e.preventDefault();
+    world.dodge();
+  }
   if (e.button === 2) world.setBlock(true);
 });
 window.addEventListener('pointerdown', () => audio.unlock());

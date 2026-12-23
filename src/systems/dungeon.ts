@@ -330,7 +330,9 @@ export interface EnemyState {
   /** A King who keeps his first rhythm and never shields (`DifficultyDef.kingEscalates` off). Set at spawn. */
   calm?: boolean;
   /** A floor lieutenant (`src/data/lieutenants.ts`). Absent for everything else. */
-  lieutenant?: 'quartermaster' | 'hoarder';
+  lieutenant?: 'quartermaster' | 'hoarder' | 'rat_king';
+  /** Rats already cut loose from a Rat King. Absent means none. */
+  loosed?: number;
   /** The Hoarder's sack: loot it has carried off, and coin. */
   hoard?: Item[];
   hoardGold?: number;
@@ -376,6 +378,8 @@ export interface Floor {
    * never by `generateFloor` — see `src/data/quirks.ts` for why.
    */
   quirk?: string;
+  /** You have hurt a rat here, so the Rat Hat fools nobody on this floor. Absent means no. */
+  ratsWary?: boolean;
   /**
    * Oil, water, ice and fire on the floor's tiles (`src/data/surfaces.ts`).
    * **Absent on floors generated before surfaces existed**, which therefore

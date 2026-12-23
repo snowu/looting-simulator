@@ -8,7 +8,7 @@ export type SfxName =
   | 'step' | 'swing' | 'hit' | 'crit' | 'hurt' | 'block' | 'door' | 'locked' | 'unlock'
   | 'pickup' | 'gold' | 'chest' | 'break' | 'death' | 'enemyDie' | 'stairs' | 'shoot'
    | 'magic' | 'meteor' | 'study' | 'winded' | 'secret' | 'ui' | 'craft' | 'drink' | 'alert' | 'miss' | 'sell' | 'recall' | 'parry'
-  | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
+  | 'dodge' | 'squeal' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
 
 export interface PlayOpts {
   volume?: number;
@@ -412,6 +412,15 @@ class AudioEngine {
       case 'alert':
         this.tone(o, 'sawtooth', 160 * r, 220 * r, 0.18, 0.15);
         this.noiseBurst(o, 0.15, 'bandpass', 800, 1400, 0.25, 2);
+        break;
+      // A quick rush of cloth and air.
+      case 'dodge':
+        this.noiseBurst(o, 0.2, 'bandpass', 500 * r, 1700 * r, 0.32, 1.2);
+        break;
+      // The Rat King: several throats, not quite together.
+      case 'squeal':
+        for (let i = 0; i < 5; i++) this.tone(o, 'sawtooth', (1250 + i * 170) * r, (820 + i * 90) * r, 0.22, 0.07, i * 0.055);
+        this.noiseBurst(o, 0.45, 'bandpass', 2600, 1400, 0.16, 3);
         break;
       case 'recall':
         for (let i = 0; i < 6; i++) this.tone(o, 'sine', 400 * Math.pow(1.19, i), 400 * Math.pow(1.19, i), 0.3, 0.15, i * 0.1);

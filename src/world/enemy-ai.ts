@@ -15,13 +15,13 @@ import { THIEF_BOLT, THIEF_CREEP, THIEF_ESCAPE, THIEF_FUMBLE, THIEF_FUMBLE_CHANC
 import { enemyDef } from '../data/enemies';
 import { itemBase } from '../data/items';
 import { BURROWS_NOISE_MULT, COLLAPSE_BASE, COLLAPSE_PER_DEPTH, COLLAPSE_STUN, LAWS, OSSUARY_RISE_HP, OSSUARY_STIR, OSSUARY_STIR_AFTER } from '../data/laws';
-import { HOARDER_REACH, HOARDER_SHY, isGoblin, LIEUTENANTS, RALLY_DAMAGE } from '../data/lieutenants';
+import { HOARDER_REACH, HOARDER_SHY, isGoblin, LIEUTENANTS, RALLY_DAMAGE, isRat, isVermin, RAT_KING_HEARD, RAT_KING_KNOT, RAT_KING_LOSS, RAT_KING_MUTTER, RAT_KING_SQUEAL } from '../data/lieutenants';
 import { RAISE_BEAT, RAISE_CHANNEL, RAISE_COOLDOWN, RAISE_HP, RAISE_LIMIT, RAISE_REACH, SHATTER_OVERKILL } from '../data/necromancy';
 import { OATHS, SILENCE_NOISE } from '../data/oaths';
 import { KINDLING_AT, KINDLING_SPREAD } from '../data/properties';
 import { CACHE_MIN_GOLD, Crack, CRACK_BLOWS, CRACK_NOISE, CRACK_WEAR, SEAM_ORE } from '../data/walls';
 import { takeQty } from '../state/inventory';
-import { attackPower, blocksMove, blocksSight, enemyAt, EnemyState, FLOOR, stairsAt, trapAt } from '../systems/dungeon';
+import { attackPower, blocksMove, blocksSight, createEnemy, enemyAt, EnemyState, FLOOR, stairsAt, trapAt } from '../systems/dungeon';
 import { durability, itemName, makeMaterial, materialForDepth } from '../systems/items';
 import { runOath } from '../systems/oaths';
 import { burningAt, surfaceKindAt } from '../systems/surfaces';
@@ -92,8 +92,9 @@ export function updateEnemies(w: World, dt: number): void {
     }
     const def = Combat.view(w, e);
     if (def.behavior === 'boss') Boss.checkBossPhase(w, e);
+    if (e.lieutenant === 'rat_king') updateRatKing(w, e, dt);
     e.hurtT = Math.max(0, e.hurtT - dt);
-    if (!e.scavenged && /^(rat|bat)(_|$)/.test(e.def) && (e.ai === 'idle' || e.ai === 'wander')) {
+    if (!e.scavenged && !e.lieutenant && /^(rat|bat)(_|$)/.test(e.def) && (e.ai === 'idle' || e.ai === 'wander')) {
       const morsel = (f.morsels ?? []).find((m) => m.x === e.x && m.y === e.y);
       if (morsel) {
         e.eating = (e.eating ?? 1) - dt;
@@ -156,7 +157,12 @@ export function updateEnemies(w: World, dt: number): void {
       }
       continue;
     }
-    const sees = (w.anim.unseenT > 0 && dist <= 2) || (dist <= def.sight + w.sightPenalty && w.los(e.x, e.y, p.x, p.y));
+    if (ratTruce(w, e)) {
+      // One of theirs, as far as they can tell: whatever roused it, it settles.
+      e.alert = 0;
+      if (e.ai !== 'wander') { e.ai = 'wander'; delete e.comboLeft; delete e.comboT; }
+    }
+    const sees = !ratTruce(w, e) && ((w.anim.unseenT > 0 && dist <= 2) || (dist <= def.sight + w.sightPenalty && w.los(e.x, e.y, p.x, p.y)));
     if (sees) {
       if (e.alert <= 0 && (e.ai === 'idle' || e.ai === 'wander')) {
         w.sfx('alert', e.x, e.y);
@@ -453,7 +459,7 @@ export function landBlow(w: World, e: EnemyState, def: EnemyDef, move: AttackMov
     w.sfx('miss', e.x, e.y);
     return;
   }
-  const raw = def.attack * move.power * attackPower(e.power) * (e.scavengerAttack ?? 1) * rally(w, e) * w.diff.enemyDamage;
+  const raw = def.attack * move.power * attackPower(e.power) * (e.scavengerAttack ?? 1) * (1 - RAT_KING_LOSS * (e.loosed ?? 0)) * rally(w, e) * w.diff.enemyDamage;
   Combat.damagePlayer(w, Math.max(1, Math.round(raw)), def.damageType, srcX, srcY, def.name, def.id, e);
 }
 
@@ -988,6 +994,49 @@ export function updateHoarder(w: World, e: EnemyState, def: EnemyDef, dist: numb
   }
   // Nothing to take: it keeps its distance rather than hunting you.
   return dist > 1;
+}
+
+/**
+ * The Rat King's tick. Each even share of health it has lost cuts a rat loose
+ * beside it, whatever took the health; the squeal brings the vermin. Undisturbed,
+ * it mutters, so you hear a lair before you walk into one.
+ */
+export function updateRatKing(w: World, e: EnemyState, dt: number): void {
+  const p = w.player;
+  const due = Math.min(RAT_KING_KNOT, Math.floor((1 - e.hp / e.maxHp) * (RAT_KING_KNOT + 1) + 1e-9));
+  if ((e.loosed ?? 0) < due) {
+    while ((e.loosed ?? 0) < due) {
+      e.loosed = (e.loosed ?? 0) + 1;
+      const spot = DIRS.map((d) => ({ x: e.x + DX[d], y: e.y + DY[d] })).find((t) => canStep(w, e, t.x, t.y))
+        ?? Loot.freeTileNear(w, e.x, e.y);
+      if (!canStep(w, e, spot.x, spot.y)) continue;
+      const rat = createEnemy(enemyDef('rat'), spot.x, spot.y, e.facing, `${e.id}_rat${e.loosed}`, w.floor.depth, w.difficultyId);
+      Object.assign(rat, { alert: 8, lastSeenX: p.x, lastSeenY: p.y, attackCd: 0.6 });
+      w.floor.enemies.push(rat);
+    }
+    w.sfx('squeal', e.x, e.y);
+    w.msg((e.loosed ?? 0) >= RAT_KING_KNOT ? 'The last rat tears free. Only the King is left, and he is not much on his own.' : 'A rat tears loose from the knot!', LIEUTENANTS.rat_king.color);
+    for (const v of w.floor.enemies) {
+      if (v === e || v.ai === 'dead' || v.lurk || !isVermin(v.def) || manhattan(v.x, v.y, e.x, e.y) > noise(w, RAT_KING_SQUEAL)) continue;
+      v.alert = Math.max(v.alert, 8);
+      v.lastSeenX = e.x;
+      v.lastSeenY = e.y;
+    }
+  }
+  if (e.alert > 0 || manhattan(e.x, e.y, p.x, p.y) > RAT_KING_HEARD) return;
+  if (Math.floor(w.time / RAT_KING_MUTTER) !== Math.floor((w.time - dt) / RAT_KING_MUTTER)) w.sfx('squeal', e.x, e.y);
+}
+
+/** The Rat Hat: rats take you for one of theirs, until you hurt one on this floor. */
+export function ratTruce(w: World, e: EnemyState): boolean {
+  return w.derived.traits.ratFriend && isRat(e.def) && !w.floor.ratsWary;
+}
+
+/** You hurt a monster. If it was a rat, every rat on the floor knows it. */
+export function ratsNotice(w: World, enemyId: string): void {
+  if (!isRat(enemyId) || w.floor.ratsWary) return;
+  w.floor.ratsWary = true;
+  if (w.derived.traits.ratFriend) w.msg('The hat fools nobody now. Every rat on this floor knows.', LIEUTENANTS.rat_king.color);
 }
 
 /** Burrows: how far a noise of radius `r` actually carries on this floor. */

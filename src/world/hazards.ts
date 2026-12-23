@@ -11,7 +11,6 @@ import { BURN_SECONDS } from '../data/conduit-spells';
 import { enemyDef } from '../data/enemies';
 import { LAWS } from '../data/laws';
 import { BURST_TICKS, FIRE_MONSTER_BASE, FIRE_MONSTER_PER_DEPTH, FIRE_PLAYER_BASE, FIRE_PLAYER_PER_DEPTH, FIRE_TICK, FLOOD_REACH, FREEZE_SECONDS, PLAYER_FREEZE_SECONDS, SLIP_SECONDS, SPORE_BLIND, SPORE_BURST_TICKS, Surface, VENT_FLAMES, VENT_PERIOD_MAX, VENT_PERIOD_MIN, VENT_TICKS } from '../data/surfaces';
-import { recordDamageDealt } from '../systems/bestiary';
 import { enemyAt, EnemyState, Prop } from '../systems/dungeon';
 import { burningAt, chill, freezeFlood, ignite, oilBarrelAt, spillOil, surfaceAt, surfaceKindAt, tickSurfaces } from '../systems/surfaces';
 import { DamageType } from '../types';
@@ -60,7 +59,7 @@ export function updateAfflictions(w: World, dt: number): void {
     if (whole >= 1 && !Boss.protectedByFog(w, e)) {
       burn.acc -= whole;
       w.hurt(e, whole, `${whole}`, '#ff9a50');
-      recordDamageDealt(w.state.bestiary, enemyDef(e.def).id, whole);
+      w.recordDealt(enemyDef(e.def).id, whole);
     }
     if (burn.t <= 0 || burn.left <= 0) delete e.burn;
     if (e.hp <= 0) Combat.killEnemy(w, e);
@@ -120,7 +119,7 @@ export function scorch(w: World, x: number, y: number, ticks: number, source: st
     if (resist <= 0) continue;
     const dealt = Math.max(1, Math.round((FIRE_MONSTER_BASE + FIRE_MONSTER_PER_DEPTH * depth) * ticks * resist));
     w.hurt(e, dealt, `${dealt}`, '#ff8040');
-    recordDamageDealt(w.state.bestiary, def.id, dealt);
+    w.recordDealt(def.id, dealt);
     e.burn = { t: BURN_SECONDS, left: Math.max(e.burn?.left ?? 0, Math.round(dealt * 2 / ticks)), acc: e.burn?.acc ?? 0 };
     if (e.hp <= 0) {
       w.msg(`The ${def.name} burns.`, '#ff8040');

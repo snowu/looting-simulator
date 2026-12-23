@@ -185,6 +185,7 @@
    "public/art/enemies/drowned_0.png",
    "public/art/enemies/shade_0.png",
    "public/art/enemies/quartermaster_0.png",
+   "public/art/enemies/ratking_0.png",
    "public/art/enemies/iceguard_0.png",
    "public/art/enemies/rat_0.png",
    "public/art/enemies/bogseraph_0.png",
@@ -585,6 +586,7 @@
  "Armour · head": {
   "sprites": [
    "public/art/icons/ic_cap.png",
+   "public/art/icons/ic_rat_hat.png",
    "public/art/icons/ic_helm.png",
    "public/art/icons/ic_great_helm.png"
   ]

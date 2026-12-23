@@ -237,9 +237,10 @@ const CHAOS_MOVES = ['forward', 'back', 'left', 'right', 'turnLeft', 'turnRight'
 /** A random input a player could give, through the same API the game's input code uses. */
 function chaosInput(w: World, r: Rng): void {
   const pack = w.run.backpack.items;
-  switch (r.int(0, 15)) {
+  switch (r.int(0, 16)) {
     case 0: w.press(r.pick(CHAOS_MOVES)); break;
     case 1: w.release(r.pick(CHAOS_MOVES)); break;
+    case 16: w.dodge(); break;
     case 2: w.attack(); break;
     case 3: w.setBlock(r.chance(0.5)); break;
     case 4: w.sipFlask(); break;

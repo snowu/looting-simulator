@@ -4,7 +4,6 @@
  * world first; World.update calls updateProjectiles once a tick.
  */
 import { enemyDef } from '../data/enemies';
-import { recordDamageDealt } from '../systems/bestiary';
 import { blocksSight, enemyAt, EnemyState } from '../systems/dungeon';
 import { DamageType } from '../types';
 import type { World } from './world';
@@ -105,7 +104,8 @@ export function updateProjectiles(w: World, dt: number): void {
       }
       continue;
     }
-    if (tx === p.x && ty === p.y) {
+    // A dodge lets the bolt go by, rather than eating it for free.
+    if (tx === p.x && ty === p.y && !w.anim.dodging) {
       if (Combat.parriesProjectile(w, tx - pr.dx, ty - pr.dy)) {
         reflect(w, pr);
         continue;
@@ -154,7 +154,7 @@ export function reflectOntoAttacker(w: World, e: EnemyState, attack: number, typ
   const damage = Math.max(mult > 0 ? 1 : 0, Math.round(attack * mult));
   if (damage <= 0) return;
   w.hurt(e, damage, `${damage}!`, '#ffe8a0');
-  recordDamageDealt(w.state.bestiary, def.id, damage);
+  w.recordDealt(def.id, damage);
   w.sfx('hit', e.x, e.y);
   w.msg(`The shield answers for you.`, '#ffe8a0');
   if (e.hp <= 0) Combat.killEnemy(w, e);
@@ -167,7 +167,7 @@ export function reflectedHit(w: World, pr: Projectile, e: EnemyState): void {
   const mult = def.resist[pr.type] ?? 1;
   const damage = Math.max(mult > 0 ? 1 : 0, Math.round(pr.damage * mult));
   w.hurt(e, damage, `${damage}`, mult >= 1.4 ? '#ff9a40' : mult <= 0.7 ? '#9a9aa8' : '#ffe8a0');
-  recordDamageDealt(w.state.bestiary, def.id, damage);
+  w.recordDealt(def.id, damage);
   e.alert = Math.max(e.alert, 8);
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;

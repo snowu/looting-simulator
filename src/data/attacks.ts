@@ -230,6 +230,8 @@ export const MOVE_SETS: Record<string, MoveWeight[]> = {
   frenzied: [{ id: 'flurry', weight: 3 }, { id: 'jab', weight: 2 }, { id: 'basic', weight: 2 }],
   /** A pole-arm or a long jaw. Reach is the whole identity. */
   reaching: [{ id: 'thrust', weight: 3 }, { id: 'basic', weight: 3 }],
+  /** Many mouths on one body: the wide bite, or all of them in turn. */
+  knot: [{ id: 'sweep', weight: 3 }, { id: 'flurry', weight: 3 }, { id: 'basic', weight: 3 }],
   /** Cunning rather than strong: it knows you are watching for the lean. */
   cunning: [{ id: 'feint', weight: 2 }, { id: 'jab', weight: 2 }, { id: 'basic', weight: 3 }],
   /** Big and unhurried. It makes you move your feet. */

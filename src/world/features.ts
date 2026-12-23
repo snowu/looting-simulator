@@ -8,11 +8,13 @@ import { manhattan } from '../core/math';
 import { createRng, hashString, Rng } from '../core/rng';
 import { eligibleTraits } from '../data/elites';
 import { enemyDef } from '../data/enemies';
-import { isGoblin, LIEUTENANT_MIN_DISTANCE, lieutenantChance, LieutenantId, LIEUTENANTS, QUARTERMASTER_MIN_GOBLINS, ROUT_SECONDS } from '../data/lieutenants';
+import { isGoblin, isRat, LIEUTENANT_MIN_DISTANCE, RAT_KING_BIOME, RAT_KING_CHANCE, RAT_KING_DEPTHS, lieutenantChance, LieutenantId, LIEUTENANTS, QUARTERMASTER_MIN_GOBLINS, ROUT_SECONDS } from '../data/lieutenants';
 import { HUNTER_DEPTHS } from '../data/oaths';
 import { findRite, rite, RITE_CARVING_DEPTH, RITE_KING_KNOWN, RITE_MILESTONES, riteFloorChance, RiteId, RITES, ROAD_RITES } from '../data/rites';
 import { ROAD_DEPTHS } from '../data/routes';
+import { uniqueForQuirk } from '../data/uniques';
 import { blocksMove, createEnemy, doorAt, enemyAt, EnemyState, Floor, FLOOR, inRoom, promoteElite, Prop, propAt, stairsAt, stairsFront, tileAt, trapAt } from '../systems/dungeon';
+import { makeUnique } from '../systems/items';
 import { runOath } from '../systems/oaths';
 import { reachable, splitsNothing, surfaceAt } from '../systems/surfaces';
 import type { World } from './world';
@@ -31,10 +33,23 @@ export function placeLieutenant(w: World, f: Floor): void {
   const goblins = f.enemies.filter((e) => e.ai !== 'dead' && isGoblin(e.def));
   const options: LieutenantId[] = goblins.length >= QUARTERMASTER_MIN_GOBLINS ? ['quartermaster', 'hoarder'] : ['hoarder'];
   const id = rng.pick(options);
+  const roomOf = (x: number, y: number) => f.rooms.find((r) => inRoom(r, x, y));
+  const tiles = lieutenantTiles(f);
+  const rooms = f.rooms.filter((r) => r.role !== 'start' && r.role !== 'secret' && tiles(r).length);
+  if (!rooms.length) return;
+  // A Quartermaster stands with the most goblins; the Hoarder anywhere.
+  const room = id === 'quartermaster'
+    ? [...rooms].sort((a, b) => goblins.filter((g) => roomOf(g.x, g.y) === b).length - goblins.filter((g) => roomOf(g.x, g.y) === a).length)[0]
+    : rng.pick(rooms);
+  const [x, y] = rng.pick(tiles(room));
+  standLieutenant(w, f, id, x, y, rng.int(0, 3) as Dir);
+}
+
+/** The free tiles of a room far enough from the arrival stair for a lieutenant. */
+function lieutenantTiles(f: Floor): (r: Floor['rooms'][number]) => [number, number][] {
   const up = f.stairs.find((st) => !st.down);
   const busy = new Set(f.enemies.filter((e) => e.ai !== 'dead').map((e) => `${e.x},${e.y}`));
-  const roomOf = (x: number, y: number) => f.rooms.find((r) => inRoom(r, x, y));
-  const tiles = (r: (typeof f.rooms)[number]) => {
+  return (r) => {
     const out: [number, number][] = [];
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
       if (blocksMove(f, x, y) || busy.has(`${x},${y}`) || stairsAt(f, x, y)) continue;
@@ -43,18 +58,33 @@ export function placeLieutenant(w: World, f: Floor): void {
     }
     return out;
   };
-  const rooms = f.rooms.filter((r) => r.role !== 'start' && r.role !== 'secret' && tiles(r).length);
-  if (!rooms.length) return;
-  // A Quartermaster stands with the most goblins; the Hoarder anywhere.
-  const room = id === 'quartermaster'
-    ? [...rooms].sort((a, b) => goblins.filter((g) => roomOf(g.x, g.y) === b).length - goblins.filter((g) => roomOf(g.x, g.y) === a).length)[0]
-    : rng.pick(rooms);
-  const [x, y] = rng.pick(tiles(room));
+}
+
+function standLieutenant(w: World, f: Floor, id: LieutenantId, x: number, y: number, facing: Dir): void {
   const def = LIEUTENANTS[id];
-  const e = createEnemy(enemyDef(def.enemy), x, y, rng.int(0, 3) as Dir, `lt${f.depth}`, f.depth, w.difficultyId);
+  const e = createEnemy(enemyDef(def.enemy), x, y, facing, `lt${f.depth}`, f.depth, w.difficultyId);
   e.lieutenant = id;
   f.enemies.push(e);
   w.msg(def.clue, def.color);
+}
+
+/**
+ * The Rat King's lair: the biggest room far from the stair on some Vermin
+ * Burrows floors, at most one a delve. Its own stream and its own pass, after
+ * the other lieutenants', so no floor that had one of those changes.
+ */
+export function placeRatKing(w: World, f: Floor): void {
+  if (f.biome !== RAT_KING_BIOME || f.quirk || !RAT_KING_DEPTHS.includes(f.depth)) return;
+  if (w.run.floors.some((o) => o?.enemies.some((e) => e.def === 'rat_king')) || f.enemies.some((e) => e.lieutenant)) return;
+  const rng = createRng(hashString(`ratking:${w.run.seed}:${f.depth}`));
+  if (!rng.chance(RAT_KING_CHANCE * w.diff.lieutenantChance)) return;
+  const tiles = lieutenantTiles(f);
+  const lair = f.rooms
+    .filter((r) => r.role !== 'start' && r.role !== 'secret' && r.role !== 'vault' && tiles(r).length)
+    .sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  if (!lair) return;
+  const [x, y] = rng.pick(tiles(lair));
+  standLieutenant(w, f, 'rat_king', x, y, rng.int(0, 3) as Dir);
 }
 
 /** A lieutenant dies: its floor changes, and it pays in kind. */
@@ -77,6 +107,17 @@ export function lieutenantFalls(w: World, e: EnemyState): void {
     delete e.hoard;
     delete e.hoardGold;
     w.msg(n ? 'The sack splits. Everything the Hoarder gathered spills across the floor.' : 'The sack splits, heavy with coin.', LIEUTENANTS.hoarder.color);
+  } else if (e.lieutenant === 'rat_king') {
+    for (const r of w.floor.enemies) {
+      if (r.ai === 'dead' || r.lurk || !isRat(r.def)) continue;
+      r.ai = 'flee';
+      r.alert = Math.max(r.alert, ROUT_SECONDS);
+    }
+    const hat = uniqueForQuirk('rat_king')!;
+    const rng = createRng(hashString(`rathat:${w.floor.seed}`));
+    Loot.dropLoot(w, e.x, e.y, [makeUnique(hat, rng, w.run.depth, false)], 0);
+    w.sfx('squeal', e.x, e.y);
+    w.msg('The knot comes undone. What is left of the court bolts, and leaves the crown behind.', LIEUTENANTS.rat_king.color);
   }
 }
 

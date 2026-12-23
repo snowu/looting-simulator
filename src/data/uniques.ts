@@ -37,7 +37,9 @@ export type UniqueEffectId =
   /** Everything you do is faster: swing, recovery, step and flask. */
   | 'haste'
   /** A conduit that casts on credit: charges it lacks are taken in health. */
-  | 'blood_cast';
+  | 'blood_cast'
+  /** Rats take the wearer for one of theirs, until one is hurt. */
+  | 'rat_friend';
 
 export interface UniqueDef {
   id: string;
@@ -74,8 +76,8 @@ export interface UniqueDef {
   /** Shallowest depth the dungeon will hand it out at. */
   minDepth: number;
   /**
-   * A strange floor this relic comes from **and nowhere else** — the quirk id
-   * from `src/data/quirks.ts`. Absent means the ordinary Legendary pool.
+   * Where this relic comes from, **and nowhere else**: the quirk id of a strange
+   * floor (`src/data/quirks.ts`), or `rat_king` for the thing that wears it. Absent means the ordinary Legendary pool.
    *
    * A relic locked this way is kept out of `pickUnique` entirely, so it cannot
    * arrive from a chest, a King, or anything else that rolls a Legendary. The
@@ -270,6 +272,21 @@ export const UNIQUES: UniqueDef[] = [
     stats: { attack: 4 },
     minDepth: 4,
   },
+  {
+    id: 'rat_hat',
+    name: 'The Rat Hat',
+    kind: 'gear',
+    baseId: 'rat_hat',
+    materialId: 'rat_hide',
+    effect: 'rat_friend',
+    power: 1,
+    only: 'rat_king',
+    rule: 'Rats take you for one of theirs. It is not a compliment.',
+    detail: 'Giant Rats ignore you until you hurt one; after that, every rat on that floor knows better. The next floor has not heard. The Rat King himself is not fooled: it is his hat. +4 Defense, +5 Speed and +10% Loot Find over its base.',
+    flavour: 'Too small for a king, too large for a rat, and still warm. There is a tail at the back. Nobody at the forge would say whether it was sewn on.',
+    stats: { defense: 4, speed: 5, find: 10 },
+    minDepth: 2,
+  },
 ];
 
 /** The relics a Legendary equipment roll can turn into. Tonics are not worn. */
@@ -281,7 +298,7 @@ export const GEAR_UNIQUES: UniqueDef[] = UNIQUES.filter((u) => u.kind === 'gear'
  */
 export const ROLLABLE_UNIQUES: UniqueDef[] = GEAR_UNIQUES.filter((u) => !u.only);
 
-/** The relic a strange floor hands out, if it has one. */
+/** The relic a strange floor or the Rat King hands out, if it has one. */
 export function uniqueForQuirk(quirk: string): UniqueDef | undefined {
   return GEAR_UNIQUES.find((u) => u.only === quirk);
 }

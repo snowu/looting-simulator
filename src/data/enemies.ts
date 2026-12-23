@@ -84,6 +84,18 @@ export const ENEMIES: EnemyDef[] = [
     description: 'A rat that never stopped eating and started collecting instead. Everything left on the floor ends up in the sack on its back.',
   },
   {
+    // A floor lieutenant (weight 0): placed only by its own pass, in the
+    // Vermin Burrows. Slow enough to walk away from. Every share of health it
+    // loses cuts a rat loose, so it weakens as the room fills.
+    id: 'rat_king', name: 'The Rat King', sprite: 'ratking', scale: 0.95,
+    hp: 110, attack: 11, defense: 3, damageType: 'pierce', resist: { slash: 1.3, pierce: 1.15 },
+    behavior: 'melee', moves: MOVE_SETS.knot, step: 0.9, windup: 0.7, recovery: 1.1, sight: 6,
+    minDepth: 2, maxDepth: 3, weight: 0,
+    loot: [{ id: 'rat_hide', chance: 1, min: 3, max: 5 }, { id: 'bone', chance: 0.6, min: 2, max: 3 }],
+    gold: [15, 40], itemChance: 0.2,
+    description: 'Six rats, one knot of tails, and a crown nobody remembers giving them. They have never once agreed on a direction.',
+  },
+  {
     id: 'tunnel_stalker', name: 'Tunnel Stalker', sprite: 'stalker', scale: 0.65,
     hp: 25, attack: 9, defense: 1, damageType: 'pierce', resist: { fire: 1.5, slash: 1.35 },
     behavior: 'skittish', moves: MOVE_SETS.vermin, step: 0.26, windup: 0.4, recovery: 0.75, sight: 5,

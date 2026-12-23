@@ -79,13 +79,33 @@ A volley can lose up to two closely stacked bolts to one timed parry; the follow
 
 *Files: `src/world/world.ts` — `PARRY_WINDOW`, `CONDUIT_PARRY_WINDOW`, `PARRY_COOLDOWN`, `PARRY_GRACE`, `PARRY_VULN_MULT`; `src/world/combat.ts` — `MELEE_PARRY_SPLASH_STUN`, `PARRY_STUN`, `parries`; `src/data/difficulty.ts` — `parryGrace`*
 
+### Dodging
+
+Dodge (V, middle click, R3, or the touch button) dashes **one tile** the way you are pushing, or forward if you are not.
+
+| | One tile | Past a monster |
+|---|---|---|
+| When | the tile is free | a monster stands on it: you land on the tile **behind it, facing its back** |
+| Time | 0.16s | 0.24s |
+| Stamina | 20 | 35 |
+| Cooldown | 1.2s | 1.2s |
+
+- **While it moves, nothing hits you:** blows miss and bolts fly on through your tile. The exception is what cannot be avoided, such as the swing after a shield-bash.
+- **Landing is an ordinary arrival:** traps, oil, fire and ice on the tile you land on all count.
+- **It refuses, for free,** into a wall, with no free tile behind the monster, through the King's fog, or without the full stamina.
+- **A press up to 0.25s early** (mid-step, or cooling down) still counts. Like a step, it works during a swing and with the guard up, and breaks a recall. It does not work while stunned, held, casting, drinking or eating.
+- A raised shield covers only the side it faces, so landing behind a bearer gets round it until it turns.
+- Heavy armour (under −12 Speed) makes the dash ×1.2 as long; the Impresario's Cane shortens it.
+
+It opens nothing up: only a parry staggers. *Files: `DODGE_*`, `dodge`, `tryDodge` in `src/world/world.ts`*
+
 **Life leech:** heals `leech%` of the health a blow actually took, on every hit that lands, including a blow a raised shield chips (`leech` in `src/world/vitals.ts`). A killing blow counts only what the monster had left, and a blow that took nothing heals nothing; otherwise at least 1. Until 2026-12-19 overkill counted whole and every hit healed at least 1, even at 0 damage. Every leech heal passes through `heal` (`src/world/vitals.ts`), so Eulogy Plate's half, Last Flask and the difficulty's `playerHealing` apply.
 
 ---
 
 ## 3. Controls
 
-See the README table. In short: W/S step, A/D turn, Q/E strafe, Space attack, Shift block, F interact/eat, T throw, R call your shafts back, G or C cast your sigil, V cast your selected spell and B select the next, 1 flask, 2–4 scrolls (identify, recall, flash, backstep), I pack, M map, Esc pause. On touch: drag anywhere to walk and turn (while that finger is out, a second finger dragging sideways strafes that way until it lifts), tap or press the big button for the context action, hold the shield to block.
+See the README table. In short: W/S step, A/D turn, Q/E strafe, Space attack, Shift block, F interact/eat, T throw, R call your shafts back, V or middle click dodge, G cast your sigil, C cast your selected spell and Z or the wheel select the next, X trace a rite, 1 flask, 2–4 scrolls (identify, recall, flash, backstep), I pack, M map, Esc pause. On touch: drag anywhere to walk and turn (while that finger is out, a second finger dragging sideways strafes that way until it lifts), tap or press the big button for the context action, hold the shield to block.
 
 **The one-button action** (tap the view, or the big button) swings at anything in reach and otherwise does whatever **[F]** would. One exception: a loot pile **underfoot never steals the swing while something is alive within 2 tiles**, or within 4 and hunting you. Killing the first of two monsters drops loot on your tile, and without that rule every tap became the loot window instead of a hit on the second one. Doors, stairs and portals still win over the swing, because running is a legitimate answer to a fight. **[F]** is unaffected — looting on the keyboard is always deliberate.
 
@@ -415,6 +435,7 @@ reflects a bolt, so these are a floor on what a person manages.
 | Your Shade | 1–6 | 60 | 12 | 6 | shadow | **holy ×1.5**, shadow ×0.5 | melee | 0.6 | 0.9 | 0.5 | 7 |
 | Goblin Quartermaster | 2–5 | 70 | 10 | 6 | slash | **slash ×1.4**, pierce ×1.25 | melee | 0.5 | 0.8 | 0.45 | 8 |
 | The Hoarder | 2–5 | 90 | 8 | 4 | pierce | slash ×1.3, pierce ×1.2 | skittish | 0.5 | 0.8 | 0.42 | 7 |
+| The Rat King | 2–3 | 110 | 11 | 3 | pierce | slash ×1.3, pierce ×1.15 | melee | 0.7 | 1.1 | 0.9 | 6 |
 | Tunnel Stalker | 2–4 | 25 | 9 | 1 | pierce | **slash ×1.35**, **fire ×1.5** | skittish | 0.4 | 0.75 | 0.26 | 5 |
 | Ember Archer | 3–5 | 39 | 12 | 4 | fire | pierce ×1.2, fire ×0.5, **frost ×1.6** | ranged, fire bolt, speed 6, range 4 | 0.8 | 1.5 | 0.4 | 8 |
 | Rime Archer | 3–5 | 39 | 12 | 4 | frost | pierce ×1.2, **fire ×1.6**, frost ×0.5 | ranged, frost bolt, speed 6, range 4 | 0.8 | 1.5 | 0.4 | 8 |
@@ -479,6 +500,7 @@ A monster lighter than **55 health** (`STAGGER_HP`) is knocked out of its wind-u
 | Your Shade | — | 0–0 | — |
 | Goblin Quartermaster | copper ore 60% (2–3), iron ore 40% (1–2) | 15–40 | 25% |
 | The Hoarder | gold nugget 50% (1–2) | 20–50 | 20% |
+| The Rat King | rat hide 100% (3–5), bone 60% (2–3) | 15–40 | 20% |
 | Tunnel Stalker | spider silk 35% | 0–3 | 1% |
 | Ember Archer | flame shard 22%, iron ore 20% | 4–13 | 4% |
 | Rime Archer | frost shard 22%, iron ore 20% | 4–13 | 4% |
@@ -592,6 +614,9 @@ When a floor from **depth 2 to 5** is first generated in a delve, it has a **40%
 |---|---|---|---|
 | **Goblin Quartermaster** (70 HP, 10 attack, 6 defense; a goblin under a red war banner) | only on floors with at least 2 goblins, placed in the room with the most | every goblin on the floor deals **×1.25** damage and never flees | every goblin on the floor breaks and **flees**, and its **strongbox** drops: a vault-tier roll |
 | **The Hoarder** (90 HP, 8 attack, 4 defense; a bloated rat with a sack of coin, glowing gold) | any floor | it walks to the nearest loot pile within **18** steps (never a key or a flask shard), stuffs it into its sack, and keeps **3** tiles away from you, fighting only when cornered in reach | everything it gathered spills out, plus its own gold and loot |
+| **The Rat King** (110 HP, 11 attack, 3 defense; a crowned heap of rats, tails in a knot) | only the Vermin Burrows, depths 2–3 | each sixth of its health lost cuts a **rat** loose, up to **5**, and takes **10%** off its blows; each time, it squeals and every rat, bat, mole and stalker within **8** steps (14 with the Burrows' own noise) comes to it | every rat on the floor **flees**, and it always leaves **The Rat Hat** |
+
+**The Rat King rolls on his own** (`ratking:<runSeed>:<depth>`, `placeRatKing`): **45%** on a Burrows floor at depth 2 or 3 (27% on Normal), never on a floor that has another lieutenant or a strange floor, and at most one a delve. He keeps to the biggest room far from the stair, walks slowly (0.9s a step), and until he notices you his squeal can be heard every 5s from within 16 steps. His clue: *"Something with far too many feet is dragging itself about down here."*
 
 Clues: *"The goblins here move in formation. Somewhere on this floor, someone is giving orders."* and *"Coin scrapes across stone somewhere on this floor. Leave nothing lying around."*
 
@@ -870,6 +895,7 @@ fails the suite rather than reaching a player.
 | The Big Toe | Wyrm-Bone Big Toe | +6 Attack; a 17% chance on each kill of a second morsel dropping beside the first |
 | The Prize Bull's Horn | Wyrm-Bone Horn — *Forbidden Pasture only* | +4 Attack per consecutive blow landed without one landing on you, to 6 (+24). Any damage clears it, **including a blow you blocked**. Keeps the spear reach of 2 |
 | The Impresario's Cane | Deep-Yew Cane — *Silent Picture only* | Wind-up, recovery, walking and drinking all take **92%** as long. A cane's Attack is a fraction of any real weapon at its depth, which is the trade |
+| The Rat Hat | Rat-Hide Rat Hat — *the Rat King only* | Giant Rats ignore you until you hurt one; then every rat on that floor turns on you as usual. The next floor starts fresh. No other vermin is fooled, nor the Rat King. +4 Defense, +5 Speed, +10% Loot Find |
 | Dr. Mantis Toboggan's Rod | Moonsilver Rod | +4 Attack (spell Power). A cast the pool can't cover is paid in health: **10% of max health per charge short**. Never the last point: a cast that would take it is refused |
 | Fight Milk | *Legendary flask infusion* | While infused: stamina regen 22/s → 37.4/s, −20 max stamina; sip potency −10 points |
 
@@ -888,6 +914,9 @@ strange floor instead, which makes them the only relics that can be found
 **above depth 6**, since every other Legendary needs a depth-6 rarity roll.
 Their bases are not in the drop pool either, so the only Horn and the only Cane
 in the game are the ones their floors hand you.
+
+**The Rat Hat is locked too,** to the Rat King rather than to a floor: he always
+drops one, and nothing else ever does.
 
 **The Big Toe is not locked.** Its base is an ordinary weapon found from depth
 2 and forged at the bench like any other; only its Legendary is a relic, and

@@ -1264,7 +1264,7 @@ Settled 2026-12-19 (Patch 131):
 
 - [ ] Different attack animations for the player's own swings (monsters
   already have wind-ups, feints and combos).
-- [ ] A Dark Souls-style dodge roll (today there is only the sidestep).
+- [x] A Dark Souls-style dodge roll. **Built (2026-12-23):** a one-tile dash on a cooldown, or past a monster to the tile behind it.
 - [ ] Sneak mode, with critical-strike modifiers on an unaware target. (Checked
   2026-12-22: monsters see all round them, so nothing you can reach is ever
   unaware. This needs a facing or a noise rule first, not only a crit.)
@@ -1286,7 +1286,7 @@ Settled 2026-12-19 (Patch 131):
 
 ## Enemies & bosses
 
-- [ ] The Rat King.
+- [x] The Rat King. **Built (2026-12-23):** a lieutenant of the Vermin Burrows; he drops the Rat Hat.
 - [ ] An unkillable demon (to run from, not to fight).
 - [ ] Rework the King's phase 2 modifiers.
 
@@ -1297,7 +1297,7 @@ Settled 2026-12-19 (Patch 131):
   follow the tier).
 - [ ] Visual effects on legendary weapons.
 - [ ] Heavy armour, and more gear slots (9 today).
-- [ ] Easter-egg items: Scopetto del Cesso (toilet-brush weapon), Rat Hat,
+- [ ] Easter-egg items: Scopetto del Cesso (toilet-brush weapon), ~~Rat Hat~~ (built 2026-12-23),
   Black Hat, a pudding beside the existing Pizza slice, and an easter-egg
   legendary weapon.
 

@@ -752,6 +752,25 @@ export const ICONS: ArtDef[] = [
     ........
     ........
   `))),
+  // Two round ears, a brim, and a tail out of the back of it.
+  icon('ic_rat_hat', rows(`
+    ................
+    ..kk.......kk...
+    .k34k.....k43k..
+    .k3ppk...kpp3k..
+    .k3pqkkkkkqp3k..
+    ..k3334443333k..
+    ..k3344443332k..
+    ..k33r433r332k..
+    .kk3334k43322kk.
+    k3333344433322k.
+    k43333333333222k
+    .kkkkkkkkkkkkkpk
+    .............kpk
+    ..........kkkpk.
+    .........kpppk..
+    ..........kkk...
+  `), { 1: '#2e2420', 2: '#54443a', 3: '#7a665a', 4: '#a08c7c', p: '#c88080', q: '#9a5a60', r: '#ff3020' }),
   icon('ic_helm', sym(rows(`
     ........
     ........
