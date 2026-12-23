@@ -5,7 +5,7 @@ import { BASE_BACKPACK } from '../systems/meta';
 import { newId } from '../core/id';
 import { STARTER_RECIPES } from '../data/recipes';
 import { MATERIALS } from '../data/materials';
-import { itemBase } from '../data/items';
+import { findItemBase, itemBase } from '../data/items';
 import { itemValue, makeMaterial, rollAffixes } from '../systems/items';
 import { createRng, hashString } from '../core/rng';
 import { Item, RARITY_ORDER } from '../types';
@@ -29,7 +29,7 @@ import { STARTER_CONDUIT_SPELLS } from '../data/conduit-spells';
  */
 
 /** Bump this (and push a migration) whenever a field is added to the save. */
-export const SAVE_REVISION = 32;
+export const SAVE_REVISION = 33;
 
 type AnyState = GameState & Record<string, unknown>;
 
@@ -282,6 +282,15 @@ const MIGRATIONS: ((s: AnyState) => void)[] = [
   // same save always migrates to the same belt.
   (s) => {
     visitItems(s, backfillBeltAffixes);
+  },
+  // 32 → 33: a weapon's durability pool grew from 110 to 140. `dur` is points
+  // left, not a share, so a weapon mended to full would have come back worn.
+  // Scaled by the same ratio it keeps its condition; a broken one stays broken.
+  (s) => {
+    visitItems(s, (it) => {
+      if (it.kind !== 'equipment' || !it.dur || findItemBase(it.ref)?.slot !== 'weapon') return;
+      it.dur = Math.ceil((it.dur * 140) / 110);
+    });
   },
 ];
 

@@ -1265,7 +1265,9 @@ Settled 2026-12-19 (Patch 131):
 - [ ] Different attack animations for the player's own swings (monsters
   already have wind-ups, feints and combos).
 - [ ] A Dark Souls-style dodge roll (today there is only the sidestep).
-- [ ] Sneak mode, with critical-strike modifiers on an unaware target.
+- [ ] Sneak mode, with critical-strike modifiers on an unaware target. (Checked
+  2026-12-22: monsters see all round them, so nothing you can reach is ever
+  unaware. This needs a facing or a noise rule first, not only a crit.)
 - [ ] Double parry: a second, shorter window. (Arrow parries exist; a conduit
   in the offhand already parries on a tighter 0.13s window.)
 - [ ] A damage-reduction talent. There is no talent system; decide whether it
@@ -1277,7 +1279,10 @@ Settled 2026-12-19 (Patch 131):
 - [ ] Spells tied to weapon types (today a Wand or Rod casts, whatever the
   main-hand weapon).
 - [ ] Rework durability: it wears too fast and feels pointless. Wear and forge
-  repairs exist; the complaint is about the feel.
+  repairs exist; the complaint is about the feel. **Eased, not reworked
+  (Patch 133):** a weapon lasts 27% longer. Halving wear outright was tried and
+  flattened the game (MECHANICS.md §13, career bench). Whether durability
+  should *do* something beyond wearing out is still open.
 
 ## Enemies & bosses
 

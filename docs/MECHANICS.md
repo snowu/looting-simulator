@@ -71,7 +71,7 @@ Raising the guard opens a **0.22s window**. A hit that lands inside it is not ab
 
 **Holding the guard up does not parry.** The window only opens on the *rising edge*, and the cooldown means at best one attempt per 0.75s — against wind-ups of 0.35–0.8s you have to meet the swing, not sit behind the shield. Mistime it and it is a normal block, so there is no cliff — unless the guard is a conduit, which blocks nothing and meets the blow whole.
 
-**Against melee:** the attacker is staggered for **1 second** (never shorter than the recovery it would have had) and takes **double damage** for that whole second. You are immune for the next **0.75s on Hard or 1.25s on Normal**, and other adjacent enemies are staggered for at least **0.5s**, preventing a cluster of near-simultaneous attacks from landing through a successful parry. Bosses are not exempt — this is the only way to open the Ashen King up, since he cannot be staggered out of his wind-up.
+**Against melee:** the attacker is staggered for **1 second** (never shorter than the recovery it would have had) and takes **double damage** for that whole second, from your blade, your belt and your spells alike. You are immune for the next **0.75s on Hard or 1.25s on Normal**, and other adjacent enemies are staggered for at least **0.5s**, preventing a cluster of near-simultaneous attacks from landing through a successful parry. Bosses are not exempt — this is the only way to open the Ashen King up, since he cannot be staggered out of his wind-up.
 
 **Against ranged:** the bolt is **reflected**, keeping its damage and element, and flies back the way it came. The reflection leaves a **0.75s follow-up window on Hard or 1.25s on Normal** that can parry one more projectile, protecting against arrows stacked almost on top of each other. A reflected bolt hits **the first monster in its path** — which is usually the archer that fired it, but is whatever is standing in between. Incoming bolts still pass through monsters, so an archer's escort only shields it *after* you turn one around. Damage uses the target's own resistance, so a Flame Wraith's bolt turned onto a Frost Wisp lands at ×2.
 
@@ -124,14 +124,14 @@ Every generated floor is checked: all walkable tiles reachable, keys reachable w
 
 | Depths | Name | Doors | Notes |
 |---|---|---|---|
-| 1–2 | The Ossuary | Wood | Stone brickwork, bone niches, warm torchlight |
+| 1–2 | The Ossuary | Wood | Stone brickwork, bone niches, memorial slabs, tended candle alcoves, warm torchlight |
 | 3–4 | The Deep Mines | Wood | Rubble walls, timber supports, dirt floors |
-| 1–3 | The Sunken Catacombs | Wood | Wet stone, shallow water that splashes underfoot, cold fungus, drowned dead |
+| 1–3 | The Sunken Catacombs | Wood | Wet stone with a tide line, burial shelves, shallow water that splashes underfoot, cold fungus, drowned dead |
 | 1–3 | The Vermin Burrows | Wood | Packed earth, root caches, vermin, stalkers and Delver Moles |
 | 3–5 | The Frost Vault | Iron | Rimed masonry, five ice wall variants, two broken-rock-and-ice floors, clustered ceiling icicles; frost creatures are favored and fire creatures do not spawn |
 | 3–5 | The Emberworks | Iron | Four soot-and-molten wall variants, iron grates, pulsing heat, fire creatures; fire creatures are favored and frost creatures do not spawn |
 | 3–5 | The Sporegrove | Wood | Green stone, luminous fungus, spore hunters |
-| 6 | The Ashen Throne | Iron | Obsidian with glowing mortar, banners, the boss |
+| 6 | The Ashen Throne | Iron | Obsidian with glowing mortar, banners, the King's arms, walls split to the fire, the boss |
 
 ---
 
@@ -220,7 +220,7 @@ Every floor also gets **oil barrels** (`Prop.oil`, red hoops): **1**, or **2** i
 | Surface | What happens |
 |---|---|
 | **Oil** | Fire lights it: the tile burns for **6s**, then is bare floor. The fire walks to each touching oil tile after **0.3s**, one tile at a time |
-| **Fire** | Every **0.5s** it bites whatever stands in it: you for `4 + 2 × depth` before armour (× the difficulty's trap damage, unavoidable like a trap), a monster for `10 + 5 × depth` × its fire resistance, raw. A monster it bites **burns** (Ember Bolt's burn, twice the bite over 3s), so it carries the fire into any oil it runs through. Monsters never step into fire, and step out of it before anything else unless mid-swing. The playtest bot walks round it |
+| **Fire** | Every **0.5s** it bites whatever stands in it: you for `4 + 2 × depth` before armour (× the difficulty's trap damage, unavoidable like a trap), a monster for `10 + 5 × depth` × its fire resistance, raw (one that is immune to fire takes nothing and does not catch). A monster it bites **burns** (Ember Bolt's burn, twice the bite over 3s), so it carries the fire into any oil it runs through. Monsters never step into fire, and step out of it before anything else unless mid-swing. The playtest bot walks round it |
 | **Water** | Fire never spreads onto it. A burning monster that steps in is put out. Frost freezes it into **ice for 20s**, and whatever stands in it: a monster is held **2.5s** (`frozenT`, drawn pale blue, out of whatever it was doing), you **1s** |
 | **Ice** | Fire melts it back to water. A monster **struck on ice** (blow, throw or spell) **slips**: down for **0.8s**, out of its wind-up. Ice laid by a frozen biome stays until melted |
 
@@ -531,7 +531,7 @@ Eligible monsters independently roll a morsel at `0.28 − 0.024 × (depth − 1
 - **Noticing you:** needs line of sight within its sight range; walls, pillars and closed doors block it. Alert lasts 6 seconds after losing sight (8 if you hit it), during which it paths to where it last saw you.
 - **Chasing:** breadth-first pathfinding, recomputed about 3 times a second, up to 18 tiles. Closed doors block monsters, so shutting one behind you works.
 - **Attacking (the telegraph):** the monster commits to a **move**, leans in and flashes for its windup in that move's colour, then strikes. A plain blow commits to the tile you are standing in, so **stepping out of that tile makes it miss**. Then it's in recovery and can't act. See *Attack moves* below for the rest of the vocabulary.
-- **Staggering:** hitting a monster with under 40 base HP during its windup interrupts it (0.5s recovery). Bosses never stagger.
+- **Staggering:** hitting a monster with under 55 base HP during its windup interrupts it (0.5s recovery). Bosses never stagger.
 - **Shields** (Shieldbearer, Shieldguard): while you are close the guard runs a rhythm you can read off the sprite — the shield sweeps center (**raise**, 0.25s), holds (**up**, 1.4s), drops (**down**, 1.6s). A frontal blow into the raise is answered with a shield-bash: your guard drops, you are **stunned for 1 second**, and the bearer starts a swing you cannot dodge. A frontal blow into the hold is **absorbed for 75%** with no stagger; three chips running sag the guard and drop it early. Blows from behind, mid-swing, while reeling, or into the dropped guard land full — and break the chip count. Flank them, meet their swing, or time the drop.
 - **Ranged:** only fire along a row or column with clear sight. They back away if you close to melee and sidestep to line up a shot. Bolts travel tile by tile, so strafing out of the line dodges them.
 - **Skittish** (goblins): flee below 35% health. The chance is **2% per step** while it stands deciding (`SKITTISH_FLEE_PER_TICK`); mid-step it decides once per step.
@@ -679,24 +679,24 @@ A shrine serves one of five gods, fixed per floor and rolled from its own seed s
 | | Colour | Prompt | What it does |
 |---|---|---|---|
 | **Font of Mending** | cold blue | *Drink at the font* | **60% of your health** and all of your stamina, **+1 flask charge** (never above max), and **lifts a curse**. Never harms you |
-| **Hollow Idol** | violet | *Pray at the hollow idol* | **65%**: the same mend (including +1 flask charge) and a blessing. **35%**: a curse for the rest of the run |
+| **Hollow Idol** | violet | *Pray at the hollow idol* | **65%**: the same mend (including +1 flask charge) and a blessing. **35%**: a curse for the rest of the run, replacing any you carry (never a sworn Frailty) |
 | **Offering Stone** | gold | *Offer N gold at the stone* | Up to **3 paid offerings** per stone, each costing **75% more** than the last (`30 + 25 × depth`, ×1.75 per offering made — D1: 55 → 96 → 168; D6: 180 → 315 → 551). Each offering has a **25% chance of silence**: the coin is taken and nothing answers, no mend and no blessing. Too poor? It stays unused — come back with the coin. The stone never refills a flask charge: a mend you can pay for three times would turn gold straight back into heals |
 | **Sanguine Altar** | crimson | *Bleed at the red altar* | Pay **half your current HP** (rounded down, single use, refused at 1 HP — it cannot kill you) for `40 + 30 × depth + pay` gold. HP is a currency: bleed here, mend at a font |
-| **Shrine of Strife** | ember orange | *Challenge the ember shrine* | Free to invoke, single use: `2 + ⌈depth/2⌉` depth-appropriate enemies rise around the shrine already alerted (never the boss). They drop ordinary loot, and the last trial-marked kill pays `60 + 40 × depth` gold. One trial at a time per run |
+| **Shrine of Strife** | ember orange | *Challenge the ember shrine* | Free to invoke, single use: `2 + ⌈depth/2⌉` depth-appropriate enemies rise around the shrine already alerted (never the boss). They drop ordinary loot, and the last trial-marked kill pays `60 + 40 × depth` gold. A trial thief that gets away with your things counts as gone. One trial at a time per run |
 
 No shrine restores you outright any more. A font that refills the bar is a save point, and a save point every other floor is the end of attrition as a mechanic — so it is a large, welcome, *partial* mend, and it does not undo the delve.
 
 At most one shrine room per floor at a 55% base rate, with pity guarantees: at least one shrine across depths 1–3 and at least two across depths 4–6 of a run. Droughts are capped at two floors.
 
-**Blessings** (one per run, scaling with the depth prayed at): Fortune (+40 loot find, +5 per depth past 2), Fury (+30% damage), Warding (+6 defense, +1 per 2 depths), Vitality (+20% maximum health, healing the gained amount on pickup).
+**Blessings** (one per run, scaling with the depth prayed at): Fortune (+40 loot find, +5 per depth past 2), Fury (+30% damage: your Attack, your belt's, your conduit's Power and the elements on each), Warding (+6 defense, +1 per 2 depths), Vitality (+20% maximum health, healing the gained amount on pickup).
 
 **Curses** (one per run, independent of your blessing — you can carry both):
 
 | Curse | Effect |
 |---|---|
 | Frailty | −20% maximum health |
-| Leaden Limbs | −15 speed |
-| Dulled Edge | −25% damage |
+| Leaden Limbs | −15 speed: slower swings, and slower steps once total Speed is under −12 |
+| Dulled Edge | −25% damage, on everything Fury raises |
 | Hunted | monsters see you 3 tiles further |
 | Brittle Bones | worn gear takes +1 wear per event |
 
@@ -800,7 +800,7 @@ Only the gear that takes the blows wears out. **Rings and amulets never degrade*
 
 | Slot | Pool at tier 1 | At tier 5 |
 |---|---|---|
-| Weapon | 110 | 198 |
+| Weapon | 140 | 252 |
 | Offhand | 130 | 234 |
 | Body | 150 | 270 |
 | Head | 120 | 216 |
@@ -823,7 +823,7 @@ The Brittle Bones curse adds **+1** to every wear event. Rings, amulets and `nev
 
 **Repairs** are at the forge, in the *Repairs* pane: `ceil(value × 0.5 × (1 − condition))` gold per piece plus a tier floor (T1 4g … T5 50g, pro-rated to missing durability), broken gear listed first, with a *Mend all*. Repair cost uses the item's **sound** value, so letting something rot is never the cheaper play. Buyers can see wear, though: worn gear sells for `0.45 + 0.55 × condition` of its price.
 
-A 6-floor delve runs 150–350 landed blows, so a weapon that starts the run at full will not always finish it. That is what the pack loadout and the town portal are for: carry a spare, or go home and mend.
+A 6-floor delve runs 150–350 landed blows, and a sound weapon takes 70 (tier 1) to 126 (tier 5), so one that starts the run at full will not always finish it. (The weapon's pool was 110 until Patch 133, when a tier-3 edge was gone in 77 blows. It is 98 now.) That is what the pack loadout and the town portal are for: carry a spare, or go home and mend.
 
 ### Relics: the bespoke legendaries
 
@@ -1106,7 +1106,7 @@ Each also pays the shield back in something a shield cannot buy:
 
   It is deliberately a spill rather than a second swing. Against three bodies packed around the one you hit, a tier-3 Great Maul does about 42 into the target and 10 into each of the others — 72 across the group in one 1.2s cycle for 23 stamina, against a Long Sword's 28 into one of them. Better, and not remotely a reason to go looking for a crowd: it is what makes being caught by one survivable, not what makes starting one correct.
 - **Stagger** adds seconds to a struck enemy's attack cooldown — 0.5s for the halberd, 0.3s for the other two. It buys time; it does not cancel a wind-up, because cancelling wind-ups is the parry's job and stays the parry's job. Weapons with an explicit `stagger` no longer get the light-enemy wind-up interrupt, so it replaces that rather than stacking with it.
-- **Two guard chips** instead of one, so a shielded enemy's guard breaks in two blows rather than three.
+- **Two guard chips** instead of one, so a shielded enemy's guard breaks in two blows rather than three. The **Mace** is the one-hander that shares this.
 - The **halberd** keeps reach 2, the spear's trick, without a free hand for a shield.
 
 They are **lines of one** in `GEAR_LINES`, like the spear. A line *step* is required to beat the step below it forged two material tiers better on its own stats, and a two-hander's compensation is paid in a slot that comparison cannot see; appending one to the blade or haft line would force it to be strictly better than everything under it. Each is tuned laterally against the whole ladder instead.
@@ -1157,7 +1157,7 @@ A called shaft is never in limbo: it is a marker on the floor, a projectile in t
 
 While the call runs your left hand comes up to meet them — the shield if one is worn, the bare hand if not. That raised hand is the whole animation. The HUD shows all three numbers at once (`Belt 3/6 · 2 out`, and `Calling them back · R to stop` while it runs), because showing only the stock is how the call used to promise shafts it never delivered.
 
-The belt wears from both ends — once when a throw lands and again when that shaft is called home — so it has the shortest durability pool in the game (90 against a weapon's 110), and "these are getting blunt" is an honest reason to go back to town.
+The belt wears from both ends — once when a throw lands and again when that shaft is called home — so it has the shortest durability pool in the game (90 against a weapon's 140), and "these are getting blunt" is an honest reason to go back to town.
 
 A landed shaft is a `Pickup`, never a resting `Projectile`: `updateProjectiles` deletes anything whose speed reaches zero on the same tick, and `changeFloor` discards the whole projectile array outright, so the conversion happens synchronously in the branch that stops the shaft.
 
@@ -1230,12 +1230,12 @@ Pressing **Descend** for a new delve opens a *Before you go down* panel. Its **O
 
 | Oath | Tier | Rule | Objective |
 |---|---|---|---|
-| Blood Price | **hard** | Start cursed with **Frailty** (−20% max health); a Font of Mending won't lift it this delve | come home with **250 gold found** |
+| Blood Price | **hard** | Start cursed with **Frailty** (−20% max health); a Font of Mending won't lift it this delve and a Hollow Idol can't replace it | come home with **250 gold found** |
 | Dry Throat | **hard** | The flask starts **empty**; fonts and dregs can still refill it | reach **depth 4**, then come home |
 | Duelist | **hard** | Blocking absorbs **nothing**; a parry still works | **20 kills** (raised corpses don't count), then come home |
 | Kingsbane | **hard** | Monsters hit **15%** harder | kill **the Ashen King**, then come home |
 | Unbroken | medium | Everything you wear wears **×2** | reach **depth 4** with nothing worn breaking (kept on arrival), then come home |
-| Hunter | medium | Monsters see you **2** tiles further; a **marked** elite on each of depths 2, 3, 4 (one of the three toughest monsters 8+ steps from the stairs, placed on first generation) | kill all **3**, then come home |
+| Hunter | medium | Monsters see you **2** tiles further; a **marked** elite on each of depths 2, 3, 4 (one of the three toughest monsters 8+ steps from the stairs, placed on first generation; a marked thief never gets clean away) | kill all **3**, then come home |
 | Silence | medium | Monsters see you **2** tiles less, but every noise carries **×2** (stacking with the Burrows) | reach **depth 3** and come home without springing an **alarm ward** or casting **Wardcry** |
 | Pilgrim | medium | A Hollow Idol curses **65%** of the time instead of 35% | pray at **3** shrines (a refused prayer doesn't count), then come home |
 
@@ -1478,7 +1478,7 @@ clamped to [0.25 × value, 4 × value]
 
 While an event is pulling a price towards its level, the day's noise can slow it but never turn it round: under a ×1.5 shortage a price below `fair` does not fall. Once it reaches the event's level it wanders as usual.
 
-- **Spread:** you buy at `price × 1.15`, sell at `price × 0.8`. Silver Tongue moves both by 4% per level.
+- **Spread:** you buy at `price × (1 + impact) × 1.15`, sell at `price × 0.8`. Silver Tongue moves both by 4% per level. **Impact** is how far one unit moves the price, up when you buy and down when you sell: `1.2% × (1 + rarity)`, so 1.2% for a Common and 6% for a Legendary. You pay the price as it stands *after* your unit leaves the shelf, so buying a thing and selling it straight back always loses money (`promises.test.ts`).
 - **Slippage:** every unit you sell drops the price by `1.2% × (1 + rarity)`, and buying pushes it up the same way. Dumping 20 silver visibly tanks silver.
 - **Stock:** the merchant holds 40 common / 14 uncommon / 5 rare / 2 epic units once that material's tier and rarity have been reached in the delve, restocking 30–70% per day. Legendary materials are never stocked. An event scales that target by `1 / mult²`: an Iron Shortage (×1.5) leaves 18 of 40, and the shelf is cut down to it the day the shortage begins; a Silver Glut (×0.55) lets the shelf grow to 46 of 14.
 - **Gear prices** use a separate daily sentiment per category (weapons, armour, jewellery). You sell gear for `value × sentiment × 0.5` (0.6 for other kinds) and buy at `value × sentiment × 1.35`.
@@ -1555,6 +1555,16 @@ The whole tree costs **337 renown**. The design aim was 30 to 40 delves for a co
 | 36–40 | 57% | 2.63 | 4.0 | 489g | 334g | 111 |
 
 So this bot, which dies on most delves, earns about 3 renown a delve and would need over a hundred delves for the whole tree; no career killed the King. A person who survives more delves earns more, but the bot is the only measurement there is, and it says the shallow game pays little renown. Two other things it shows: repairs grow with the kit until they take about two-thirds of income late on, and contracts pay 10–30g a delve. On 2026-12-19, with gear contracts paying for colour and quality and the townsperson identifying any piece that would meet one before handing in, contracts paid 7–78g a delve across the 5-delve bands (before: 17–73g, the same within the bench's noise). The bot met only 16 gear contracts in 320 delves, 0.19 colours above the ask on average, because it finds few pieces of the asked slot and colour: so the rework barely moves this bot's income, and what it is worth to a player depends on what they choose to hand in. With deliveries asking for a kind of material at a colour as well (same day): contracts paid 21–96g a delve; the bot handed in 38 deliveries (0.24 colours above the ask) and 4 gear contracts in 320 delves. Gear contracts met swing from 4 to 16 between runs because the board is reseeded at random each day, so read single runs loosely. The day's market and contracts are seeded from `randomSeed()` in `endRun`, so careers do not replay exactly between runs of the bench; read differences under about 15% as noise.
+
+On 2026-12-22, with the weapon's durability pool at 140 instead of 110 (and the Mace quicker), against the same bench run on the build before it:
+
+| Delves | Died | Deepest | Renown per delve | Repairs per delve |
+|---|---|---|---|---|
+| 1–5 | 57% → 60% | 2.15 → 2.05 | 3.4 → 3.2 | 39g → 34g |
+| 16–20 | 53% → 50% | 2.77 → 2.67 | 5.6 → 5.7 | 446g → 324g |
+| 36–40 | 48% → 50% | 3.10 → 3.33 | 9.7 → 10.8 | 981g → 822g |
+
+So it eases the repair bill and leaves the pace of the game where it was. Weapon wear is the strongest knob in the whole career: halving the points a blow costs, tried the same day, took deaths at delves 36–40 to 20% and gold held there from about 900g to 4,700g.
 
 What did change is the tree's internal shape, because the dungeon moved under it. `scripts/upgrades.bench.ts` runs the same seeds with each upgrade maxed and alone, against no upgrades at all:
 

@@ -15,7 +15,7 @@ import { thrownView } from '../systems/player';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
 import type { World } from './world';
-import { Projectile, RETRIEVE_PER_SHAFT } from './world';
+import { PARRY_VULN_MULT, Projectile, RETRIEVE_PER_SHAFT } from './world';
 import * as Combat from './combat';
 import * as Vitals from './vitals';
 
@@ -190,8 +190,11 @@ export function thrownHit(w: World, pr: Projectile, e: EnemyState): void {
     return;
   }
   const hit = playerHitsEnemy(w.rng, player, pr.damage, def, defensePower(e.power) * w.diff.enemyDefense);
+  // A parried attacker is open to everything you land, a shaft included.
+  const exposed = (e.vuln ?? 0) > 0;
+  if (exposed) hit.damage = Math.round(hit.damage * PARRY_VULN_MULT);
   const hpBefore = e.hp;
-  w.hurt(e, hit.damage, hit.crit ? `${hit.damage}!` : `${hit.damage}`, hit.crit ? '#ffe040' : hit.effective === 'weak' ? '#ff9a40' : hit.effective === 'resist' ? '#9a9aa8' : '#ffffff');
+  w.hurt(e, hit.damage, hit.crit || exposed ? `${hit.damage}!` : `${hit.damage}`, exposed ? '#ffe8a0' : hit.crit ? '#ffe040' : hit.effective === 'weak' ? '#ff9a40' : hit.effective === 'resist' ? '#9a9aa8' : '#ffffff');
   e.alert = 8;
   e.lastSeenX = w.player.x;
   e.lastSeenY = w.player.y;

@@ -9,7 +9,7 @@ import { startRun, syncLoadout } from '../systems/run';
 import { backpackCapacity } from '../systems/meta';
 import { Rarity } from '../types';
 import { GameState } from '../state/game-state';
-import { makeBlueprint, makeConsumable, makeEquipment } from '../systems/items';
+import { durability, makeBlueprint, makeConsumable, makeEquipment } from '../systems/items';
 import { MATERIALS } from '../data/materials';
 import { commoditySellPrice } from '../systems/market';
 import { quirkTimeScale } from '../data/quirks';
@@ -226,6 +226,19 @@ describe('loading an old save', () => {
     s.market.commodities.iron = { price: 999, supply: 7, stock: 3, history: [1, 2, 999] };
     const back = migrateSave(JSON.parse(JSON.stringify(s)));
     expect(back.market.commodities.iron).toEqual({ price: 999, supply: 7, stock: 3, history: [1, 2, 999] });
+  });
+
+  it('keeps every weapon in the condition it was in when the pool grew', () => {
+    const s = newGame(createRng(5));
+    s.revision = 32;
+    const sword = (dur?: number) => ({ ...makeEquipment({ baseId: 'long_sword', materialId: 'gold', rarity: Rarity.Common, ilvl: 3 }), dur });
+    const helm = { ...makeEquipment({ baseId: 'helm', materialId: 'gold', rarity: Rarity.Common, ilvl: 3 }), dur: 50 };
+    // 154 was a full tier-3 pool.
+    s.equipment.weapon = sword(154);
+    s.stash.items = [sword(77), sword(0), sword(undefined), helm];
+    const back = migrateSave(JSON.parse(JSON.stringify(s)));
+    expect(durability(back.equipment.weapon!).frac).toBe(1);
+    expect(back.stash.items.map((it) => durability(it).frac)).toEqual([0.5, 0, 1, durability(helm).frac]);
   });
 
   it('round-trips a fresh game', () => {

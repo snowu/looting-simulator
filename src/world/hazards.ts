@@ -115,8 +115,10 @@ export function scorch(w: World, x: number, y: number, ticks: number, source: st
   for (const e of f.enemies) {
     if (e.ai === 'dead' || e.lurk || e.x !== x || e.y !== y || Boss.protectedByFog(w, e)) continue;
     const def = enemyDef(e.def);
-    const dealt = Math.max(1, Math.round((FIRE_MONSTER_BASE + FIRE_MONSTER_PER_DEPTH * depth) * ticks * (def.resist.fire ?? 1)));
-    if (dealt <= 0) continue;
+    // What is made of fire does not burn.
+    const resist = def.resist.fire ?? 1;
+    if (resist <= 0) continue;
+    const dealt = Math.max(1, Math.round((FIRE_MONSTER_BASE + FIRE_MONSTER_PER_DEPTH * depth) * ticks * resist));
     w.hurt(e, dealt, `${dealt}`, '#ff8040');
     recordDamageDealt(w.state.bestiary, def.id, dealt);
     e.burn = { t: BURN_SECONDS, left: Math.max(e.burn?.left ?? 0, Math.round(dealt * 2 / ticks)), acc: e.burn?.acc ?? 0 };
