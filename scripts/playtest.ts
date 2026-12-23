@@ -382,7 +382,7 @@ class Bot {
   private threats(): EnemyState[] {
     const p = this.w.player;
     return this.w.floor.enemies
-      .filter((e) => e.ai !== 'dead' && e.hp > 0)
+      .filter((e) => e.ai !== 'dead' && e.hp > 0 && !enemyDef(e.def).unkillable)
       .map((e) => ({ e, d: Math.abs(e.x - p.x) + Math.abs(e.y - p.y) }))
       .filter((t) => t.d <= 8 && this.w.los(t.e.x, t.e.y, p.x, p.y))
       .sort((a, b) => a.d - b.d)
@@ -701,7 +701,8 @@ class Bot {
     const w = this.w;
     const f = w.floor;
     const p = w.player;
-    const overBudget = w.run.stats.time - this.floorStart > this.policy.floorBudget;
+    const overBudget = w.run.stats.time - this.floorStart > this.policy.floorBudget
+      || w.floor.enemies.some((e) => enemyDef(e.def).unkillable);
     // Fleeing is a commitment. Re-deciding it every frame made the bot climb
     // one flight, notice it was no longer on the floor that scared it, and go
     // straight back down — for the rest of the run.

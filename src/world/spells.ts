@@ -106,7 +106,7 @@ export function riteEmptyTile(w: World): { x: number; y: number } {
 export function castMeteor(w: World, def: RiteDef, grade: RiteGrade, charges: number): void {
   const meteor = { ...conduitSpell('ember_bolt'), power: METEOR_POWER_PER_CHARGE * charges * (grade === 'weak' ? 0.5 : 1) };
   const view = spellView(w.derived, meteor);
-  const targets = riteTargets(w).filter(e => !Boss.protectedByFog(w, e));
+  const targets = riteTargets(w).filter(e => !Boss.untouchable(w, e));
   for (const e of targets) {
     const enemy = Combat.view(w, e);
     const hit = playerHitsEnemy(w.rng, view, 1, enemy, defensePower(e.power) * w.diff.enemyDefense);
@@ -133,7 +133,7 @@ export function castMeteor(w: World, def: RiteDef, grade: RiteGrade, charges: nu
 export function castGlacialTomb(w: World, def: RiteDef, grade: RiteGrade): void {
   const scale = grade === 'weak' ? 0.5 : 1;
   const room = riteTargets(w);
-  const targets = riteSightTargets(w).filter(e => !Boss.protectedByFog(w, e));
+  const targets = riteSightTargets(w).filter(e => !Boss.untouchable(w, e));
   let held = 0;
   for (const e of targets) {
     const seconds = (room.includes(e) ? GLACIAL_TOMB_SECONDS : GLACIAL_TOMB_SIGHT_SECONDS) * scale;
@@ -177,7 +177,7 @@ export function castGlacialTomb(w: World, def: RiteDef, grade: RiteGrade): void 
 export function castJudgement(w: World, def: RiteDef, grade: RiteGrade, charges: number): void {
   const light = { ...conduitSpell('smite'), power: JUDGEMENT_POWER_PER_CHARGE * charges * (grade === 'weak' ? 0.5 : 1) };
   const view = spellView(w.derived, light);
-  const targets = riteTargets(w).filter(e => !Boss.protectedByFog(w, e));
+  const targets = riteTargets(w).filter(e => !Boss.untouchable(w, e));
   let ended = 0, stood = 0;
   for (const e of targets) {
     const stat = enemyDef(e.def);
@@ -228,7 +228,7 @@ export function castJudgement(w: World, def: RiteDef, grade: RiteGrade, charges:
  */
 export function castPenguining(w: World, def: RiteDef, grade: RiteGrade): void {
   const seconds = grade === 'weak' ? HEX_SECONDS / 2 : HEX_SECONDS;
-  const targets = riteTargets(w).filter(e => !Boss.protectedByFog(w, e));
+  const targets = riteTargets(w).filter(e => !Boss.untouchable(w, e));
   let birds = 0;
   for (const e of targets) {
     if (polymorph(w, e, seconds, def.color, true) !== 'refused') birds++;
@@ -250,7 +250,7 @@ export function landMeteor(w: World, fx: SpellFx): void {
   delete fx.meteor;
   // Nothing lands across the living throne boundary, not even the fire on
   // the tile: the one guard for target and tile alike.
-  if (pending && Boss.protectedByFog(w, pending.target)) return;
+  if (pending && Boss.untouchable(w, pending.target)) return;
   // Impacts use the same elemental reaction path as bolts and burning feet.
   Hazards.elementReaches(w, fx.x, fx.y, 'fire');
   if (!pending || pending.target.ai === 'dead') return;
@@ -349,7 +349,7 @@ export function spellHit(w: World, pr: Projectile, e: EnemyState): void {
 
 /** A battle spell landing: the hit, its rider, and the weave it leaves on your blade. */
 export function spellLands(w: World, spell: ConduitSpellDef, e: EnemyState, player: PlayerDerived, power: number): void {
-  if (Boss.protectedByFog(w, e)) return;
+  if (Boss.untouchable(w, e)) return;
   const def = Combat.view(w, e);
   if ((e.eating ?? 0) > 0) e.eating = undefined;
   if (spell.id === 'hex') {

@@ -8,6 +8,7 @@ import { blocksSight, enemyAt, EnemyState } from '../systems/dungeon';
 import { DamageType } from '../types';
 import type { World } from './world';
 import { PARRY_GRACE, Projectile } from './world';
+import * as Tallyman from './tallyman';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
 import * as Spells from './spells';
@@ -148,7 +149,7 @@ export function reflect(w: World, pr: Projectile): void {
 }
 
 export function reflectOntoAttacker(w: World, e: EnemyState, attack: number, type: DamageType): void {
-  if (Boss.protectedByFog(w, e)) return;
+  if (Boss.untouchable(w, e)) return;
   const def = enemyDef(e.def);
   const mult = def.resist[type] ?? 1;
   const damage = Math.max(mult > 0 ? 1 : 0, Math.round(attack * mult));
@@ -162,7 +163,8 @@ export function reflectOntoAttacker(w: World, e: EnemyState, attack: number, typ
 
 /** A reflected bolt landing on a monster: its own damage, its own element. */
 export function reflectedHit(w: World, pr: Projectile, e: EnemyState): void {
-  if (Boss.protectedByFog(w, e)) return;
+  if (enemyDef(e.def).unkillable) return Tallyman.struck(w, e);
+  if (Boss.untouchable(w, e)) return;
   const def = enemyDef(e.def);
   const mult = def.resist[pr.type] ?? 1;
   const damage = Math.max(mult > 0 ? 1 : 0, Math.round(pr.damage * mult));

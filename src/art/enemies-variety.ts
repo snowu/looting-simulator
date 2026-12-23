@@ -1,5 +1,5 @@
 import { ArtDef } from './raster';
-import { fill, rows, stamp } from './helpers';
+import { fill, rows, stamp, sym } from './helpers';
 import { ENEMY_ART_A } from './enemies-a';
 import { ENEMY_ART_B } from './enemies-b';
 
@@ -285,7 +285,160 @@ function ratKing(face: string[], tailsY: number, court: string[], crownY: number
   return stamp(r, ratKingCrown, 11, crownY);
 }
 
+/**
+ * The Tallyman: a tall hooded clerk, two cold lights for a face, reading from
+ * a ledger in one bare-boned hand, a scythe upright in the other. In the
+ * attack he looks up, and the scythe comes round.
+ */
+const tallyColors = {
+  k: '#08090d', a: '#141722', b: '#20253a', c: '#303852', d: '#465070', e: '#9fd0ffff',
+  f: '#e8f6fffa', p: '#e6dcc0', q: '#b4a584', l: '#5a3422', m: '#7c4a30', h: '#d4cdb8', i: '#9a927e', w: '#dfe8f0', x: '#8c9cb0',
+};
+const tallyman = sym(rows(`
+  ..............kk
+  ............kkbc
+  ...........kbbcc
+  ..........kbbccd
+  .........kabbccd
+  .........kabbckk
+  ........kaabckkk
+  ........kaabkkkk
+  ........kaabkkkk
+  ........kaabkkkk
+  ........kaabckkk
+  .........kaabckk
+  .........kkaabbb
+  .......kkbkkaabb
+  .....kkbbccbkkaa
+  ....kabbccccbbkk
+  ...kaabbccdccbba
+  ...kaabbccdcccbb
+  ...kaabbbccdccbb
+  ...kaaabbccdccbb
+  ...kkaabbbccccbb
+  ....kaaabbbcccbb
+  ....kkaaabbbccbb
+  .....kaaabbbccbb
+  .....kaaabbbccba
+  ....kaaabbbcccba
+  ....kaaabbbccbba
+  ....kaabbbbccbba
+  ...kaaabbbcccbaa
+  ...kaaabbbccbbaa
+  ...kaaakabbckbak
+  ....kkk.kkk.kkkk
+`));
+const tallyEyes = rows(`
+  ee..ee
+  ef..fe
+`);
+const tallyEyesUp = rows(`
+  eee..eee
+  eff..ffe
+  .ee..ee.
+`);
+const tallyLedger = rows(`
+  .kkkkkkk.kkkkkkk.
+  kmpppppqkqpppppmk
+  kmpqqqpqkqpqqqpmk
+  kmpppppqkqpppppmk
+  kmpqqppqkqpqqqpmk
+  kmpppppqkqpppppmk
+  klmmmmmlklmmmmmlk
+  .kkkkkkkkkkkkkkk.
+`);
+/** Bare finger bones, curled up over the ledger's lower edge. */
+const tallyHand = rows(`
+  ..k..k..k....
+  .khkkhkkhk...
+  .kikkikkik.k.
+  .khkkhkkhkkhk
+  .kikkikkikkik
+  .khhhhhhhhhk.
+  .kihhihhihk..
+  ..kkkkkkkk...
+  ...khkkhk....
+  ..kkhkkhkk...
+  .kbkkkkkkbk..
+  .kbbbccbbbk..
+`);
+/** The same hand shut round the scythe's shaft. */
+const tallyFist = rows(`
+  .kkkkkk
+  khhihhk
+  kkkkkik
+  khhihhk
+  kkkkkik
+  khhihhk
+  .kkkkk.
+`);
+/** The scythe at rest: upright at his side, the blade hooked over his hood. */
+const tallyScythe = rows(`
+  .....kkkkkkkk...
+  ..kkkwwwwwwwkkk.
+  .kwwwxxxxxxxwmlk
+  kwwxxkkkkkkkkmlk
+  kwxkk.......kmlk
+  kxk.........kmlk
+  kk..........kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kmlk
+  ............kkkk
+`);
+/** And swung: the shaft across him, the blade sweeping down in front. */
+const tallySwing = rows(`
+  ..............................kk
+  .............................kmk
+  ...........................kkmlk
+  .........................kkmmlk.
+  .......................kkmmlkk..
+  .....................kkmmlkk....
+  ...................kkmmlkk......
+  .................kkmmlkk........
+  ...............kkmmlkk..........
+  .............kkmmlkk............
+  ...........kkmmlkk..............
+  .........kkmmlkk................
+  .......kkmmlkk..................
+  .....kkmmlkk....................
+  ...kkkmlkk......................
+  ..kwwkkk........................
+  .kwwxk..........................
+  .kwwxk..........................
+  .kwwxxk.........................
+  ..kwwxxk........................
+  ..kwwwxxkk......................
+  ...kwwwxxxkkk...................
+  ....kkwwwwxxxkkkkk..............
+  ......kkkwwwwwwxxxkkk...........
+  .........kkkkkwwwwwwwkk.........
+  ..............kkkkkkkkkk........
+`);
+
 export const ENEMY_ART_VARIETY: ArtDef[] = [
+  { id: 'tallyman_0', palette: tallyColors, rows: stamp(stamp(stamp(stamp(stamp(tallyman, tallyEyes, 13, 8), tallyLedger, 3, 16), tallyHand, 5, 19), tallyScythe, 16, 0), tallyFist, 25, 16) },
+  { id: 'tallyman_atk', palette: tallyColors, rows: stamp(stamp(stamp(stamp(tallyman, tallyEyesUp, 12, 7), tallySwing, 0, 5), tallyFist, 21, 8), tallyFist, 9, 14) },
   { id: 'ratking_0', palette: { ...original.get('rat_0')!.palette, ...ratKingColors }, rows: ratKing(ratFace('rat_0', 7, 17, 27), 3, courtRat, 8) },
   { id: 'ratking_atk', palette: { ...original.get('rat_atk')!.palette, ...ratKingColors }, rows: ratKing(ratFace('rat_atk', 10, 18, 30), 0, courtRatBite, 5) },
   frame('quartermaster_0', 'goblin_0', quartermasterBanner, 0, 2, quartermasterColors),

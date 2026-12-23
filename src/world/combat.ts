@@ -25,6 +25,7 @@ import { durability, itemName, rollEnemyLoot } from '../systems/items';
 import { runOath } from '../systems/oaths';
 import { surfaceKindAt } from '../systems/surfaces';
 import { DamageType, EnemyDef, Item } from '../types';
+import * as Tallyman from './tallyman';
 import * as Projectiles from './projectiles';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
@@ -261,7 +262,7 @@ export function updateGuard(w: World, e: EnemyState, def: EnemyDef, dt: number, 
  * guard wide open. Flank it, meet its swing, or time the drop instead.
  */
 export function shieldChip(w: World, e: EnemyState, def: EnemyDef, chips = 1, power = w.anim.attackPower, player = w.derived): void {
-  if (Boss.protectedByFog(w, e)) return;
+  if (Boss.untouchable(w, e)) return;
   const sh = def.shield!;
   // Difficulty thins the armour on Normal; Hard multiplies by exactly 1.
   const hit = playerHitsEnemy(w.rng, player, power, def, defensePower(e.power) * w.diff.enemyDefense);
@@ -320,7 +321,8 @@ export function shieldBash(w: World, e: EnemyState, def: EnemyDef): void {
 }
 
 export function hitEnemy(w: World, e: EnemyState, neverBash = false, chips = w.derived.swing.chips ?? 1, powerMult = 1): void {
-  if (Boss.protectedByFog(w, e)) return;
+  if (enemyDef(e.def).unkillable) return Tallyman.struck(w, e);
+  if (Boss.untouchable(w, e)) return;
   const def = view(w, e);
   if ((e.eating ?? 0) > 0) e.eating = undefined;
   const reaction = guardReaction(w, e, def);
@@ -507,6 +509,7 @@ w: World,
       attacker.timer = Math.max(attacker.timer, PARRY_STUN);
       attacker.attackCd = Math.max(attacker.attackCd, PARRY_STUN + 0.2);
       attacker.vuln = PARRY_STUN;
+      if (def.unkillable) Tallyman.parried(w);
       for (const other of w.floor.enemies) {
         if (other === attacker || other.ai === 'dead' || other.lurk) continue;
         if (manhattan(other.x, other.y, p.x, p.y) !== 1) continue;
@@ -649,6 +652,11 @@ export function killEnemy(w: World, e: EnemyState): void {
   // be the creature itself, because its id is what the codex, the field notes
   // and the one guaranteed relic in the game are all keyed off.
   const def = enemyDef(e.def);
+  // Whatever got here by another road, he does not die of it.
+  if (def.unkillable) {
+    e.hp = e.maxHp;
+    return;
+  }
   e.hp = 0;
   e.ai = 'dead';
   e.deadT = 0;

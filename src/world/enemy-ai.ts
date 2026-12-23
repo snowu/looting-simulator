@@ -12,7 +12,7 @@ import { AMBUSH_BEAT, AMBUSH_TRIGGER, BURROW_MAX, BURROW_MIN, DIVE_AT, DROP_SECO
 import { AttackMove, chooseMove, COMBO_BEAT, FEINT_AT, FEINT_HOLD, meleeReach, moveById } from '../data/attacks';
 import { biomeForFloor } from '../data/biomes';
 import { THIEF_BOLT, THIEF_CREEP, THIEF_ESCAPE, THIEF_FUMBLE, THIEF_FUMBLE_CHANCE, THIEF_TRAIL_EVERY, THIEF_TRAIL_MAX, VENGEFUL_DAMAGE_MULT } from '../data/elites';
-import { enemyDef } from '../data/enemies';
+import { TALLYMAN_ID, enemyDef } from '../data/enemies';
 import { itemBase } from '../data/items';
 import { BURROWS_NOISE_MULT, COLLAPSE_BASE, COLLAPSE_PER_DEPTH, COLLAPSE_STUN, LAWS, OSSUARY_RISE_HP, OSSUARY_STIR, OSSUARY_STIR_AFTER } from '../data/laws';
 import { HOARDER_REACH, HOARDER_SHY, isGoblin, LIEUTENANTS, RALLY_DAMAGE, isRat, isVermin, RAT_KING_HEARD, RAT_KING_KNOT, RAT_KING_LOSS, RAT_KING_MUTTER, RAT_KING_SQUEAL } from '../data/lieutenants';
@@ -27,6 +27,7 @@ import { runOath } from '../systems/oaths';
 import { burningAt, surfaceKindAt } from '../systems/surfaces';
 import { EnemyDef } from '../types';
 import { SHADOW_STEP_EVERY } from './boss';
+import * as Tallyman from './tallyman';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
 import * as Spells from './spells';
@@ -82,6 +83,10 @@ export function updateEnemies(w: World, dt: number): void {
       continue;
     }
     if (Boss.protectedByFog(w, e)) continue;
+    if (e.def === TALLYMAN_ID) {
+      Tallyman.update(w, e, dt);
+      continue;
+    }
     if (e.lurk === 'shadow') {
       Boss.updateShadowStep(w, e, dt / tempo);
       continue;

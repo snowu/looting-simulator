@@ -56,7 +56,7 @@ export function updateAfflictions(w: World, dt: number): void {
     burn.left -= step;
     burn.acc += step;
     const whole = Math.floor(burn.acc);
-    if (whole >= 1 && !Boss.protectedByFog(w, e)) {
+    if (whole >= 1 && !Boss.untouchable(w, e)) {
       burn.acc -= whole;
       w.hurt(e, whole, `${whole}`, '#ff9a50');
       w.recordDealt(enemyDef(e.def).id, whole);
@@ -112,7 +112,7 @@ export function scorch(w: World, x: number, y: number, ticks: number, source: st
     if (w.run.outcome !== 'active') return;
   }
   for (const e of f.enemies) {
-    if (e.ai === 'dead' || e.lurk || e.x !== x || e.y !== y || Boss.protectedByFog(w, e)) continue;
+    if (e.ai === 'dead' || e.lurk || e.x !== x || e.y !== y || Boss.untouchable(w, e)) continue;
     const def = enemyDef(e.def);
     // What is made of fire does not burn.
     const resist = def.resist.fire ?? 1;

@@ -1287,7 +1287,7 @@ Settled 2026-12-19 (Patch 131):
 ## Enemies & bosses
 
 - [x] The Rat King. **Built (2026-12-23):** a lieutenant of the Vermin Burrows; he drops the Rat Hat.
-- [ ] An unkillable demon (to run from, not to fight).
+- [x] An unkillable demon (to run from, not to fight). **Built (2026-12-23):** the Tallyman, for a floor you stay on too long. Hard only for now.
 - [ ] Rework the King's phase 2 modifiers.
 
 ## Items, weapons & gear

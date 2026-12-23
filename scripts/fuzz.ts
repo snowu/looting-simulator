@@ -7,6 +7,7 @@
  * `npm run fuzz` runs the long version (fuzz.bench.ts); fuzz.test.ts runs a
  * short one in npm test.
  */
+import { TALLY_ARRIVES, TALLY_DEPTHS, TALLY_FIRST } from '../src/world/tallyman';
 import { DifficultyId } from '../src/data/difficulty';
 import { GameState } from '../src/state/game-state';
 import { addItem } from '../src/state/inventory';
@@ -75,6 +76,8 @@ export function fuzz(opts: FuzzOpts): FuzzReport {
           ...DEFAULT_POLICY, ...profile.policy, chaos,
           onTick: (w, tick) => {
             report.ticks++;
+            // Nobody here stays eight minutes, so on half the seeds the clock is nearly up.
+            if (i % 2 && TALLY_DEPTHS.includes(w.floor.depth) && (w.floor.linger ?? 0) < TALLY_FIRST - 5) w.floor.linger = TALLY_ARRIVES - 20;
             for (const v of invariants(w, { items: tick % itemEvery === 0 })) {
               const f = byKey.get(v.key);
               if (f) f.count++;

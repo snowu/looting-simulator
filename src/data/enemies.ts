@@ -23,6 +23,9 @@ const UNDEAD_RESIST = { pierce: 0.55, slash: 0.6, blunt: 1.5, holy: 2, shadow: 0
  */
 const BEEF = { blunt: 1.3, slash: 1.25, pierce: 0.85, holy: 0.9 };
 
+/** The one that cannot be killed. See `src/world/tallyman.ts`. */
+export const TALLYMAN_ID = 'tallyman';
+
 export const ENEMIES: EnemyDef[] = [
   {
     id: 'drowned_bones', name: 'Drowned Bones', sprite: 'drowned', scale: 0.95,
@@ -58,6 +61,17 @@ export const ENEMIES: EnemyDef[] = [
     loot: [], gold: [0, 0], itemChance: 0,
     glow: '#9ab8ff',
     description: 'What the dark kept of you when you fell, holding what you lost. It fights the way you did.',
+  },
+  {
+    // Placed only by the floor's clock (`src/world/tallyman.ts`), for staying
+    // too long. Nothing hurts him; the health is there because everything has some.
+    id: TALLYMAN_ID, name: 'The Tallyman', sprite: 'tallyman', scale: 1.15, unkillable: true,
+    hp: 100, attack: 24, defense: 0, damageType: 'shadow', resist: {},
+    behavior: 'melee', step: 0.36, windup: 0.75, recovery: 1.1, sight: 99,
+    minDepth: 3, maxDepth: 5, weight: 0,
+    loot: [], gold: [0, 0], itemChance: 0,
+    glow: '#8fb4d8',
+    description: 'He is very sorry to trouble you. He has a list, and he is only checking it, and he would not dream of rushing anybody. EVERYONE GETS THERE IN THE END, he says, and holds the door.',
   },
   {
     // A floor lieutenant (weight 0): placed only by the lieutenant pass on a

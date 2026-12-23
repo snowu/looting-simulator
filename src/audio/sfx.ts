@@ -8,7 +8,7 @@ export type SfxName =
   | 'step' | 'swing' | 'hit' | 'crit' | 'hurt' | 'block' | 'door' | 'locked' | 'unlock'
   | 'pickup' | 'gold' | 'chest' | 'break' | 'death' | 'enemyDie' | 'stairs' | 'shoot'
    | 'magic' | 'meteor' | 'study' | 'winded' | 'secret' | 'ui' | 'craft' | 'drink' | 'alert' | 'miss' | 'sell' | 'recall' | 'parry'
-  | 'dodge' | 'squeal' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
+  | 'dodge' | 'squeal' | 'toll' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
 
 export interface PlayOpts {
   volume?: number;
@@ -416,6 +416,14 @@ class AudioEngine {
       // A quick rush of cloth and air.
       case 'dodge':
         this.noiseBurst(o, 0.2, 'bandpass', 500 * r, 1700 * r, 0.32, 1.2);
+        break;
+      // One stroke of a big, slightly flat bell, a long way off.
+      case 'toll':
+        this.tone(o, 'sine', 110, 108, 3.2, 0.5);
+        this.tone(o, 'sine', 131, 130, 2.6, 0.26);
+        this.tone(o, 'triangle', 220, 219, 1.8, 0.18);
+        this.tone(o, 'sine', 331, 329, 1.2, 0.1);
+        this.noiseBurst(o, 0.08, 'lowpass', 900, 300, 0.3);
         break;
       // The Rat King: several throats, not quite together.
       case 'squeal':

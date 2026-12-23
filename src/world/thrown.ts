@@ -11,6 +11,8 @@ import { playerHitsEnemy } from '../systems/combat';
 import { defensePower, EnemyState } from '../systems/dungeon';
 import { wearItem } from '../systems/items';
 import { thrownView } from '../systems/player';
+import { enemyDef } from '../data/enemies';
+import * as Tallyman from './tallyman';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
 import type { World } from './world';
@@ -179,7 +181,8 @@ export function throwWeapon(w: World): void {
 }
 
 export function thrownHit(w: World, pr: Projectile, e: EnemyState): void {
-  if (Boss.protectedByFog(w, e)) return;
+  if (enemyDef(e.def).unkillable) return Tallyman.struck(w, e);
+  if (Boss.untouchable(w, e)) return;
   const player = pr.player ?? w.derived;
   const def = Combat.view(w, e);
   const reaction = Combat.guardReaction(w, e, def);
