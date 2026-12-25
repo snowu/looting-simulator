@@ -59,6 +59,7 @@ import {
   Floor,
   FLOOR,
   Pickup,
+  Prop,
   ShrineKind,
   blocksMove,
   blocksSight,
@@ -101,6 +102,8 @@ import { addStats } from '../types';
 import { clamp, manhattan } from '../core/math';
 import { TALLYMAN_ID, enemyDef } from '../data/enemies';
 import * as Tallyman from './tallyman';
+import * as Travel from './travel';
+import { CAMPFIRE_HEAL } from '../systems/layouts';
 import * as Projectiles from './projectiles';
 import * as Hazards from './hazards';
 import * as Boss from './boss';
@@ -194,7 +197,7 @@ export interface SpellFx {
 
 
 type Move = 'forward' | 'back' | 'left' | 'right';
-type Action = Move | 'turnLeft' | 'turnRight';
+export type Action = Move | 'turnLeft' | 'turnRight';
 
 export interface PlayerAnim {
   fromX: number;
@@ -758,6 +761,21 @@ export class World {
     if (this.riteDraw) return;
     this.held.add(a);
     this.queued = a;
+    this.travel = null;
+  }
+
+  /** A walk to somewhere known, under way, or null (`src/world/travel.ts`). */
+  travel: Travel.Travel | null = null;
+
+  /** Walk to the stairs or the fire over ground you know. Pressing it again stops. */
+  travelTo(goal: Travel.TravelGoal): void {
+    if (this.travel?.goal === goal) { this.travel = null; return; }
+    Travel.begin(this, goal);
+  }
+
+  /** Whether you have seen a place `travelTo` could take you. */
+  canTravel(goal: Travel.TravelGoal): boolean {
+    return Travel.known(this, goal);
   }
 
   /** When the Tallyman last spoke, on the world clock. */
@@ -1050,6 +1068,11 @@ export class World {
         const next = this.queued ?? this.heldMove();
         this.queued = null;
         if (next) this.doAction(next);
+        else if (this.travel) {
+          const on = a.attack === 'idle' && !this.held.size ? Travel.step(this) : (this.travel = null);
+          if (on) this.doAction(on);
+          if (on === 'forward' && a.moveT === 0) a.moveDur *= Travel.JOG;
+        }
       }
     }
     this.dodgeBuffered = Math.max(0, this.dodgeBuffered - dt);
@@ -1255,6 +1278,7 @@ export class World {
 
   private changeFloor(dir: 'down' | 'up'): void {
     const run = this.run;
+    this.travel = null;
     Tallyman.lost(this);
     // Said on the way out, while the floor you are leaving is still `this.floor`.
     const leaving = quirkDef(this.floor.quirk);
@@ -1834,6 +1858,7 @@ export class World {
     if (p && !p.used) {
       if (p.kind === 'chest') return 'Open chest';
       if (p.kind === 'carving') return 'Study the carving';
+      if (p.kind === 'campfire') return 'Rest at the fire';
       if (p.kind === 'shrine') {
         // A stone that has already taken coin names its rising price and how
         // many offerings it has left, so the second and third are decisions.
@@ -1881,6 +1906,24 @@ export class World {
     // and portals still win, since running is a legitimate answer to a fight.
     if ((hint === 'Search' || hint.startsWith('Eat the ')) && Shrines.threatNear(this)) return { kind: 'attack', label: '' };
     return { kind: 'interact', label: shortLabel(hint) };
+  }
+
+  /** One rest a fire: health and breath back, and the fire is spent. Not while hunted, and not wasted on a whole hero. */
+  private restAtFire(p: Prop): void {
+    if (this.floor.enemies.some((e) => e.ai !== 'dead' && e.alert > 0)) {
+      this.msg('Not while something is hunting you.', '#ffb070');
+      return;
+    }
+    if (this.player.hp >= this.derived.maxHp) {
+      this.msg('You are not hurt. The fire will keep.', '#b0a890');
+      return;
+    }
+    p.used = true;
+    const healed = Vitals.heal(this, this.derived.maxHp * CAMPFIRE_HEAL);
+    this.player.stamina = this.derived.maxStamina;
+    this.emit({ type: 'float', x: this.player.x, y: this.player.y, text: `+${healed}`, color: '#80e080' });
+    this.sfx('drink');
+    this.msg('You sit by the fire until it burns down. For a moment, nothing wants you dead.', '#ffcf90');
   }
 
   /** Collapse the open portal wherever it is. Safe to call with none open. */
@@ -2023,6 +2066,10 @@ export class World {
       }
       if (p.kind === 'carving') {
         Features.studyCarving(this, p);
+        return;
+      }
+      if (p.kind === 'campfire') {
+        this.restAtFire(p);
         return;
       }
     }

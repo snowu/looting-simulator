@@ -33,6 +33,7 @@ import { createRng } from '../src/core/rng';
 import { newGame, GameState } from '../src/state/game-state';
 import { META_UPGRADES, haggleLevel, metaLevel, nextCost } from '../src/systems/meta';
 import { endRun } from '../src/systems/run';
+import { ferryPrice, payFerryman } from '../src/systems/grave';
 import { itemBuyPrice, itemSellPrice, quoteSell, sellCommodity } from '../src/systems/market';
 import { FLASK_UPGRADE_COSTS } from '../src/systems/healing';
 import { identify, identifyCost, isTwoHanded, itemValue, repairCost, repairItem } from '../src/systems/items';
@@ -54,6 +55,8 @@ const CAREFUL: Partial<Policy> = { parrySkill: 0.55, drinkAt: 0.6, fleeAt: 0.45 
 interface Ledger {
   sold: number;
   repairs: number;
+  ferry: number;
+  ferried: number;
   identify: number;
   bought: number;
   contracts: number;
@@ -87,7 +90,7 @@ function wearable(it: Item): boolean {
 }
 
 function town(s: GameState): Ledger {
-  const l: Ledger = { sold: 0, repairs: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, deliverSteps: 0, deliverTurnIns: 0, trained: 0 };
+  const l: Ledger = { sold: 0, repairs: 0, ferry: 0, ferried: 0, identify: 0, bought: 0, contracts: 0, contractRenown: 0, gearTurnIns: 0, gearGold: 0, gearSteps: 0, deliverSteps: 0, deliverTurnIns: 0, trained: 0 };
   const hag = haggleLevel(s.meta);
 
   // 1. Identify when it pays, when the piece might be an upgrade, or when it
@@ -169,6 +172,10 @@ function town(s: GameState): Ledger {
     s.gold += g;
     l.sold += g;
   }
+
+  // The Ferryman, when he costs no more than half the purse.
+  const fare = ferryPrice(s);
+  if (fare !== null && fare <= s.gold / 2 && payFerryman(s)) { l.ferry += fare; l.ferried++; }
 
   // 5. Mend what is worn, worst first.
   const worn = KIT.map((k) => s.equipment[k]).filter((it): it is Item => !!it && repairCost(it) > 0)
@@ -278,6 +285,7 @@ it('career report', () => {
   L.push(`first King kill: ${kings.filter((i) => i >= 0).length}/${CAREERS} careers` + (kings.some((i) => i >= 0) ? `, on delve ${kings.filter((i) => i >= 0).map((i) => i + 1).join(', ')}` : ''));
   const all = careers.flat();
   const delIns = all.reduce((n, r) => n + r.ledger.deliverTurnIns, 0);
+  L.push(`ferried: ${all.reduce((n, r) => n + r.ledger.ferried, 0)} packs (${(all.reduce((n, r) => n + r.ledger.ferried, 0) / Math.max(1, all.filter((r) => r.report.outcome !== 'extracted').length)).toFixed(2)} a death), ${(all.reduce((n, r) => n + r.ledger.ferry, 0) / Math.max(1, all.reduce((n, r) => n + r.ledger.ferried, 0))).toFixed(0)}g each on average`);
   L.push(`deliveries handed in: ${delIns} (${(delIns / all.length).toFixed(2)} a delve), ${delIns ? (all.reduce((n, r) => n + r.ledger.deliverSteps, 0) / delIns).toFixed(2) : 0} colours above the ask`);
   const gearIns = all.reduce((n, r) => n + r.ledger.gearTurnIns, 0);
   const contractGold = all.reduce((n, r) => n + r.ledger.contracts, 0);

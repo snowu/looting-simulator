@@ -47,7 +47,8 @@ describe('cosmetic lava', () => {
     fx.dispose();
   });
   it('animates with a bounded pool, freezes on pause, clears on floor change, and never edits the floor', () => {
-    const f = generateFloor(2, 3), before = JSON.stringify(f);
+    // The bare floor: the camera stands mid-room, where a furnace block would be.
+    const f = generateFloor(2, 3, 'hard', false, undefined, { plain: true }), before = JSON.stringify(f);
     expect(f.biome).toBe('emberworks');
     const fx = new LavaEffects(createShared()), cam = new PerspectiveCamera();
     fx.reset(f);

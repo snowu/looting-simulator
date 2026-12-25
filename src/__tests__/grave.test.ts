@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../core/rng';
 import { GameState, newGame } from '../state/game-state';
-import { addItem } from '../state/inventory';
+import { addItem, countOf } from '../state/inventory';
 import { migrateSave } from '../state/migrations';
 import { EnemyState } from '../systems/dungeon';
 import { enemyDef, enemyView } from '../data/enemies';
-import { SHADE_ID, SHADE_MIN_DISTANCE } from '../systems/grave';
+import { FERRY_BASE, FERRY_MIN, FERRY_PER_DEPTH, SHADE_ID, SHADE_MIN_DISTANCE, ferryPrice, payFerryman } from '../systems/grave';
 import { endRun, startRun } from '../systems/run';
-import { makeEquipment, makeMaterial } from '../systems/items';
+import { itemValue, makeEquipment, makeMaterial } from '../systems/items';
 import { Rarity } from '../types';
 import { World } from '../world/world';
 import * as Combat from '../world/combat';
@@ -133,5 +133,50 @@ describe('the Shade on the first floors (#130)', () => {
     // On floor 1 it is a hard fight, not the strongest thing there by double.
     expect(at(1).maxHp).toBeLessThan(45);
     expect(at(1).power).toBeLessThan(1);
+  });
+});
+
+describe('the Ferryman', () => {
+  const fallen = (depth = 2) => {
+    const state = newGame(createRng(620));
+    dieAt(state, depth, 620);
+    return state;
+  };
+
+  it('brings the pack home for a share of its worth, more from deeper, and keeps the coin', () => {
+    const state = fallen();
+    const price = ferryPrice(state)!;
+    const worth = state.grave!.items.reduce((n, it) => n + itemValue(it) * it.qty, 0);
+    expect(price).toBe(Math.max(FERRY_MIN, Math.round(worth * (FERRY_BASE + FERRY_PER_DEPTH * 2))));
+    const iron = countOf(state.stash, 'material', 'iron');
+    state.gold = price - 1;
+    expect(payFerryman(state)).toBe(false);
+    expect(state.grave).not.toBeNull();
+    state.gold = price + 5;
+    expect(payFerryman(state)).toBe(true);
+    expect(state.gold).toBe(5);
+    expect(state.grave).toBeNull();
+    expect(countOf(state.stash, 'material', 'iron')).toBe(iron + 7);
+    expect(payFerryman(state)).toBe(false);
+  });
+
+  it('sees the Shade off: the next delve does not meet it', () => {
+    const state = fallen(1);
+    state.gold = 1e6;
+    payFerryman(state);
+    startRun(state, 621);
+    expect(state.run!.floors[0]!.enemies.some((e) => e.def === SHADE_ID)).toBe(false);
+  });
+
+  it('has nothing to offer for coin alone, with a delve open, or with no grave', () => {
+    const state = fallen();
+    startRun(state, 622);
+    expect(ferryPrice(state)).toBeNull();
+    endRun(state, 'extracted');
+    expect(ferryPrice(state)).not.toBeNull();
+    state.grave!.items = [];
+    expect(ferryPrice(state)).toBeNull();
+    state.grave = null;
+    expect(ferryPrice(state)).toBeNull();
   });
 });

@@ -431,6 +431,10 @@ export class DungeonOverlays {
       { class: 'modal frame' },
       btn('Close [M]', () => this.close(), 'small close'),
       h('h2', { text: `Depth ${w.run.depth} — ${biomeForFloor(w.floor).name}` }),
+      h('div', { class: 'row', style: 'margin-bottom:6px;flex-wrap:wrap' },
+        ...([['up', 'Walk to the stairs up [B]'], ['down', 'Walk to the stairs down [N]'], ['fire', 'Walk to the campfire']] as const)
+          .filter(([goal]) => w.canTravel(goal))
+          .map(([goal, label]) => btn(label, () => { this.close(); w.travelTo(goal); }, 'small'))),
       c,
       h(
         'p',
@@ -441,6 +445,7 @@ export class DungeonOverlays {
         h('span', { style: 'color:#e0b040', text: '■ locked / key ' }),
         h('span', { style: 'color:#ffd24a', text: '■ loot ' }),
         h('span', { style: 'color:#c08850', text: '■ chest ' }),
+        h('span', { style: 'color:#ff8030', text: '■ campfire ' }),
         ` · ${kills} slain here${bosses ? ' · the King waits' : ''}`,
       ),
     );
@@ -489,7 +494,7 @@ export class DungeonOverlays {
       ['Cast · ↻', 'Cast your selected spell from a worn conduit · ↻ selects the next'],
       ['Rite', 'Tap to open a learned rite, drag the ember mark, then Cast; Retry or Cancel before casting'],
       ['Quick slots', 'Tap to drink / read · drag to reorder'],
-      ['Pack · Map', 'Gear, backpack and the automap · tap the minimap for the map too'],
+      ['Pack · Map', 'Gear, backpack and the automap · tap the minimap for the map too · the map can walk you to the stairs'],
     ];
     const rows: [string, string][] = isTouchMode() ? touchRows : [
       ['W / S', 'Step forward / back'],
@@ -508,6 +513,7 @@ export class DungeonOverlays {
       ['1 – 4', 'Drink / read your first four consumables · drag the bar to reorder'],
       ['I / Tab', 'Pack & gear'],
       ['M', 'Map · or click the minimap'],
+      ['B · N', 'Walk back to the stairs up · on to the stairs down, over ground you know. Any key stops'],
       ['Esc', 'Close / pause'],
     ];
     return h(

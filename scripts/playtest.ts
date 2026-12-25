@@ -512,6 +512,17 @@ class Bot {
       return this.navigate(food.x, food.y);
     }
 
+    // Hurt and unhunted: the floor's campfire, if it is still burning.
+    const fire = hpFrac < 0.6 && !threats.length && !w.floor.enemies.some((e) => e.ai !== 'dead' && e.alert > 0)
+      ? w.floor.props.find((q) => q.kind === 'campfire' && !q.used) : undefined;
+    if (fire) {
+      const face = dirTo(p.x, p.y, fire.x, fire.y);
+      if (face === null) return this.navigate(...this.tileBeside(fire.x, fire.y));
+      if (face !== p.facing) this.turnTo(face);
+      else w.interact();
+      return true;
+    }
+
     // 4. Objectives.
     const target = this.pickTarget(hpFrac);
     this.trace(target ? `goal ${target[0]},${target[1]}` : 'goal none');

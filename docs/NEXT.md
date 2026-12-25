@@ -1316,7 +1316,7 @@ Settled 2026-12-19 (Patch 131):
 - [ ] A healer in the market who lifts curses (today only a Font in the
   dungeon does).
 - [ ] Rebalance market rarity through the same healer.
-- [ ] Spend gold after a death to recover lost gear (the grave and the Soul
+- [x] **Built (2026-12-25), the Ferryman:** spend gold after a death to recover lost gear (the grave and the Soul
   Pouch exist; paying for it does not).
 - [ ] Slow down mid-game progression.
 - [ ] Harder early floors.

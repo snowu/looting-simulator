@@ -34,6 +34,7 @@ import { buildCrafted, craft, materialsForSlot, selectionError, salvageForNextRa
 import { durability, identify, identifyCost, itemIcon, itemName, itemStats, itemValue, makeConsumable, makeUnique, repairCost, repairItem, salvage, uniqueOf } from '../systems/items';
 import { Container, addItem, canFit, countOf, findItem, freeSlots, removeItem, removeOf, roomFor, sortContainer, takeQty } from '../state/inventory';
 import { syncLoadout } from '../systems/run';
+import { ferryPrice, payFerryman } from '../systems/grave';
 import { attuneSigil, inscribeSigil } from '../systems/spells';
 import { learnTome, loadoutLocked, toggleLoaded } from '../systems/conduits';
 import { conduitSpell, findConduitSpell } from '../data/conduit-spells';
@@ -277,7 +278,7 @@ export class Town {
         body = this.warden();
         break;
     }
-    this.root.replaceChildren(head, this.news(), ...this.rewardPane(), tabBar, body, ...(this.descendOpen && !running ? [this.descendModal()] : []));
+    this.root.replaceChildren(head, this.news(), ...this.ferry(), ...this.rewardPane(), tabBar, body, ...(this.descendOpen && !running ? [this.descendModal()] : []));
     this.root.scrollTop = this.scrollMemo;
     const nextRecipes = this.root.querySelector<HTMLElement>('.recipes');
     if (nextRecipes) nextRecipes.scrollTop = this.recipeScrollMemo;
@@ -325,6 +326,26 @@ export class Town {
       report: this.ctx.report,
       mainMenu: { go: () => this.ctx.mainMenu(), note: 'Saved first. Pick any slot from there.' },
     });
+  }
+
+  /** The Ferryman: here only while a grave holds something worth the trip. */
+  private ferry(): HTMLElement[] {
+    const s = this.s, grave = s.grave, price = ferryPrice(s);
+    if (!grave || price === null) return [];
+    const short = price - s.gold;
+    return [h(
+      'div',
+      { class: 'pane frame ferry' },
+      h('h3', { text: 'The Ferryman' }),
+      h('p', { class: 'dim', text: `He has been down to depth ${grave.depth} and seen your Shade. For a price he will bring your pack home and see the Shade off.${grave.gold ? ` The ${gold(grave.gold)} lying with it he keeps, for his trouble.` : ''} Or go down and take it all back yourself, for nothing.` }),
+      h('div', { class: 'row', style: 'flex-wrap:wrap;gap:4px;margin:6px 0' }, ...grave.items.map((it) => itemSlot(it, { size: 34, tip: () => itemTooltip(it) }))),
+      h('div', { class: 'row' }, btn(short > 0 ? `Pay ${gold(price)} (${gold(short)} short)` : `Pay ${gold(price)}`, () => {
+        if (!payFerryman(s)) return;
+        audio.play('gold');
+        this.ctx.toast('The Ferryman sets your pack down on the quay. He does not count the coin.', '#9ab8ff');
+        this.commit();
+      }, 'primary', short > 0)),
+    )];
   }
 
   private news(): HTMLElement {

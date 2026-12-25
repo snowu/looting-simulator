@@ -13,6 +13,7 @@ import { Crack, SHORTCUT_MIN_SAVING, cracksFor } from '../data/walls';
 import type { FloorMods } from '../data/seals';
 import { ContainerTier, makeMaterial, materialForDepth } from './items';
 import { manhattan } from '../core/math';
+import { shapeFloor } from './layouts';
 
 // ---------------------------------------------------------------------------
 // Floor model (plain data — serialised straight into the save)
@@ -88,7 +89,7 @@ export interface Torch {
   side: Dir;
 }
 
-export type PropKind = 'icicle' | 'root_cache' | 'chest' | 'urn' | 'barrel' | 'bones' | 'shrine' | 'fungus' | 'portal' | 'town_portal' | 'carving';
+export type PropKind = 'icicle' | 'root_cache' | 'chest' | 'urn' | 'barrel' | 'bones' | 'shrine' | 'fungus' | 'portal' | 'town_portal' | 'carving' | 'campfire';
 
 export interface Prop {
   id: string;
@@ -1400,16 +1401,20 @@ function tryGenerate(
     }
   }
 
+  const floor: Floor = {
+    depth, seed, biome: biome.id, width: W, height: H, tiles, explored: new Array(N).fill(0),
+    rooms, doors, secrets, stairs, torches, props, pickups, morsels: [], enemies, keys, traps, cracks: [],
+  };
+  // The biome's own architecture and the campfire, over the finished floor.
+  if (!mods?.plain) shapeFloor(floor);
+  // Icicles hang from whatever roof is left, and only for show: after the shape, so they cannot change it.
   if (biome.frozen) props.push(...iciclesFor(seed, depth, tiles, W, [...stairs, ...doors]));
 
   // Cracked walls, last and on their own stream, so they move nothing else.
-  const cracks: Crack[] = throne ? [] : placeCracks(seed, depth, biome.id, tiles, W, H, {
+  floor.cracks = throne ? [] : placeCracks(seed, depth, biome.id, tiles, W, H, {
     avoid: [...doors, ...stairs, ...secrets, ...props.filter((p) => p.blocking)],
     torches,
   });
 
-  return {
-    depth, seed, biome: biome.id, width: W, height: H, tiles, explored: new Array(N).fill(0),
-    rooms, doors, secrets, stairs, torches, props, pickups, morsels: [], enemies, keys, traps, cracks,
-  };
+  return floor;
 }

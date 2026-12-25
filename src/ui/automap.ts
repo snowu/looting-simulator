@@ -28,6 +28,7 @@ const C = {
   loot: '#ffd24a',
   morsel: '#cf8060',
   chest: '#c08850',
+  fire: '#ff8030',
   enemy: '#ff4a3a',
   player: '#ffe070',
   secret: '#c8a0ff',
@@ -130,6 +131,7 @@ export function drawMap(canvas: HTMLCanvasElement, f: Floor, px: number, py: num
   for (const s of f.stairs) if (seen(s.x, s.y)) dot(s.x, s.y, s.down ? C.down : C.up, 0.9);
   for (const s of f.secrets) if (s.found) dot(s.x, s.y, C.secret, 0.5);
   for (const p of f.props) if (p.kind === 'chest' && seen(p.x, p.y)) dot(p.x, p.y, p.used ? C.floorDim : C.chest, 0.6);
+  for (const p of f.props) if (p.kind === 'campfire' && !p.used && seen(p.x, p.y)) dot(p.x, p.y, C.fire, 0.7);
   for (const p of f.props) if (p.kind === 'portal') dot(p.x, p.y, C.secret, 0.9);
   for (const p of f.pickups) if (seen(p.x, p.y)) dot(p.x, p.y, p.flaskShard ? '#70e0cf' : p.keyId ? C.locked : C.loot, p.flaskShard ? 0.6 : 0.4);
   for (const m of f.morsels ?? []) if (seen(m.x, m.y)) dot(m.x, m.y, C.morsel, 0.3);

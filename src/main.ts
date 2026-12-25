@@ -1468,6 +1468,12 @@ window.addEventListener('keydown', (e) => {
     case 'm':
       overlays.toggle('map', world);
       break;
+    case 'b':
+      if (!e.repeat) world.travelTo('up');
+      break;
+    case 'n':
+      if (!e.repeat) world.travelTo('down');
+      break;
     // Start once per press; keyup releases the retrieval channel.
     case 't':
       if (!e.repeat) world.hurl();

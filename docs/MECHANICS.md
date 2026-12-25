@@ -121,8 +121,8 @@ Floors are generated from `hash(runSeed, depth)`, so the same seed always gives 
 
 | Step | Rule |
 |---|---|
-| Size | `31 + 4 × min(depth−1, 4)` tiles square → 31 at depth 1, 47 at depth 5+ |
-| Rooms | Target `9 + min(depth, 5)`; 18% are halls (6–9 × 5–8), the rest 3–6 × 3–5, always 2 tiles apart |
+| Size | `39 + 4 × (depth−1)` tiles square → 39 at depth 1, 59 at depth 6 |
+| Rooms | Target `13 + min(depth, 5)`, 13 on the boss floor; 18% are halls (6–9 × 5–8), the rest 3–6 × 3–5, always 2 tiles apart |
 | Corridors | Minimum spanning tree over room centres, plus 20% extra links for loops; carved by Dijkstra that prefers existing tunnels and avoids cutting through other rooms |
 | Doors | 45% of eligible room entrances (a 1-tile gap flanked by wall) |
 | Vault | One dead-end room per floor, locked; its key is placed in a room reachable without it |
@@ -139,6 +139,36 @@ Floors are generated from `hash(runSeed, depth)`, so the same seed always gives 
 Every generated floor is checked: all walkable tiles reachable, keys reachable without their own vault, stairs present. Failed layouts are regenerated (up to 40 attempts).
 
 **Fog of war:** tiles within 2 (line of sight) plus a corridor cone 8 tiles ahead are revealed as you walk. The minimap and the M map only show explored tiles.
+
+### The shape of a floor
+
+*File: `src/systems/layouts.ts`*
+
+After a floor is dug and furnished, its biome reworks the rock on its own dice. This moves no monster, chest, key, trap or door. It only opens rock, or fills floor nobody is using; locked vaults, hidden rooms and the throne stay sealed, and everything reachable stays reachable (`layouts.test.ts`). `FloorMods.plain` skips it, which is how the frozen Hard baselines are still checked.
+
+| Biome | How it is built |
+|---|---|
+| The Ossuary | Cross-shaped chapels, pillared crypts, burial niches along the passages |
+| The Sunken Catacombs | Two-wide canals, pillared vaults, neighbouring rooms joined by broad arches |
+| The Vermin Burrows | Round dens, no square corners, tunnels that bulge |
+| The Deep Mines | Tight tunnels, dead-end prospecting drifts, rock left standing in the rooms |
+| The Frost Vault | Three-wide pillared halls opening into each other |
+| The Emberworks | Rooms and chambers built round a furnace block you can circle |
+| The Sporegrove | Caves run together into one ragged space |
+| The Ashen Throne | Pillared rooms and three-wide halls; the throne room itself is untouched |
+
+- **Loops:** up to 2 short tunnels a floor (not on the throne floor) join places at least 24 steps further apart than the cut is long.
+- **Side chambers:** up to 3 a floor in the biome's own shape, each with a torch and usually a vessel and bones.
+
+### Campfires
+
+One a floor from **depth 2** down (a rare floor has no room for it), in an ordinary room, against a wall. **[F]** rests at it: **35%** of maximum health (`CAMPFIRE_HEAL`, through `heal`, so difficulty and gear apply) and all stamina. It burns out after one use. It refuses while anything on the floor is hunting you, and is not spent on full health. A lit one shows orange on the map once seen.
+
+### Walking to a place you know
+
+*File: `src/world/travel.ts`*
+
+**[B]** walks back to the stairs up, **[N]** on to the stairs down, and the map has a button for each and for the campfire. It uses explored tiles only, at **0.7×** the usual step time, opens unlocked doors, and stops facing the stair without taking it. It goes round found traps, fire, vents and spores; where there is no way round it stops in front of them. Any movement, guard or swing, any wound, and any monster in sight or hunting within 8 tiles ends it.
 
 ### Biomes
 
@@ -1647,6 +1677,8 @@ Five upgrades were **not** repriced, because the harness cannot see them and a n
 *Files: `src/systems/grave.ts`, `endRun` in `src/systems/run.ts`, the Shade hooks in `src/world/`*
 
 When you die, what you lost (the backpack beyond any Soul Pouch slots, and the carried coin beyond its share) goes into a **grave** on the depth where you fell (`state.grave`). The next delve that reaches that depth finds **Your Shade** there, at least **10** steps from the arrival stair and never in the throne room. Its stats: 60 health, 12 attack, 6 defense, holy ×1.5, shadow ×0.5, scaled by depth like any monster, then kept to **65%** of that power on floor 1 and **80%** on floor 2 (`SHADE_SHALLOW`; about 39 health on floor 1). A new player's Shade used to be twice as tough as anything else on floor 1 and out-traded the hero who had just died to reach it; from floor 3 down it is the full menace. It strikes with the **damage type of the weapon you fell holding**, is drawn as a pale, cold version of the knight's frame, and glows blue. **Kill it and the whole pack drops where it stood**, coin included. Only one grave exists at a time: **die again before reclaiming it and it is replaced**, and the old pack is gone for good. Coming home without reclaiming it leaves it where it is. The Shade is placed once per delve (`run.shadePlaced`), and never on **Hardcore**, where a death ends the save. The town news and the results screen say where it waits.
+
+**The Ferryman.** While a grave holds items and no delve is open, he waits in Bleakmere and shows what is in it. He asks **50% + 5% per depth** of the pack's worth (at least 25g; `FERRY_*` in `src/systems/grave.ts`). Pay, and the pack goes to your stash and the Shade is gone. The coin that lay with the pack is his. A Normal death leaves only coin, so he does not come, and Hardcore has no graves.
 
 ## 14a. Difficulty
 

@@ -17,6 +17,8 @@ import { enemyDef } from '../data/enemies';
 import { EnemyState, Floor, FLOOR, createEnemy, doorAt, inRoom, stairsAt, tileAt } from './dungeon';
 import { DifficultyId } from '../data/difficulty';
 import { manhattan } from '../core/math';
+import { addItem } from '../state/inventory';
+import { itemValue } from './items';
 
 export interface Grave {
   depth: number;
@@ -42,6 +44,33 @@ export function digGrave(state: GameState, depth: number, lost: Item[], gold: nu
   state.grave = lost.length || gold > 0
     ? { depth, items: lost.map((it) => ({ ...it })), gold, damageType, day: state.market.day }
     : null;
+}
+
+/** The Ferryman's cut of what the pack is worth: a base, and more for every floor he goes down. */
+export const FERRY_BASE = 0.5;
+export const FERRY_PER_DEPTH = 0.05;
+export const FERRY_MIN = 25;
+
+/**
+ * What the Ferryman asks to bring your pack home, or null when he has nothing
+ * to offer: no grave, a grave with only coin in it (all a Normal death
+ * leaves), or a delve still open, whose floor may already hold your Shade.
+ */
+export function ferryPrice(state: GameState): number | null {
+  const grave = state.grave;
+  if (!grave?.items.length || state.run) return null;
+  const worth = grave.items.reduce((sum, it) => sum + itemValue(it) * it.qty, 0);
+  return Math.max(FERRY_MIN, Math.round(worth * (FERRY_BASE + FERRY_PER_DEPTH * grave.depth)));
+}
+
+/** Pay him: the pack goes to the stash, the Shade goes, and the coin that lay with it is his. */
+export function payFerryman(state: GameState): boolean {
+  const price = ferryPrice(state);
+  if (price === null || state.gold < price) return false;
+  state.gold -= price;
+  for (const it of state.grave!.items) addItem(state.stash, it);
+  state.grave = null;
+  return true;
 }
 
 /**

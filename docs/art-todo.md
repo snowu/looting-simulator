@@ -2,6 +2,12 @@
 
 New sprites drawn in code, newest first. Each PNG in `public/art/` is a placeholder rasterized from `src/art/`: paint over it in place, at the same size, then tick it off here. `npm run art:status` shows what is still a placeholder.
 
+## 2026-12-25
+
+- [ ] `props/campfire_0.png` (24×24)
+- [ ] `props/campfire_1.png` (24×24)
+- [ ] `props/campfire_used.png` (24×24)
+
 ## 2026-12-23
 
 - [ ] `enemies/tallyman_0.png` (32×32)

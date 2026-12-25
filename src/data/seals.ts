@@ -61,6 +61,8 @@ export function sealDifficulty(base: DifficultyDef, seals: string[] | undefined)
 export interface FloorMods {
   enemyCount?: number;
   eliteBonus?: number;
+  /** Skip the biome's architecture and the campfire: the bare floor the balance baselines are pinned to. */
+  plain?: boolean;
 }
 
 export function sealFloorMods(seals: string[] | undefined): FloorMods | undefined {
