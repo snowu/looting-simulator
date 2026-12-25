@@ -1538,8 +1538,17 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 // A sideways flick of the captured mouse is one turn. A free cursor never turns you.
 const flick = new FlickTurn();
-document.addEventListener('pointerlockchange', (e) => flick.reset(e.timeStamp));
+// Capturing the mouse makes a jump that can arrive before `pointerlockchange`
+// does, so whichever comes first starts the settling time.
+let mouseCaptured = false;
+function noteCapture(e: Event): void {
+  if (pointerLock.locked === mouseCaptured) return;
+  mouseCaptured = pointerLock.locked;
+  flick.reset(e.timeStamp);
+}
+document.addEventListener('pointerlockchange', noteCapture);
 document.addEventListener('mousemove', (e) => {
+  noteCapture(e);
   if (!mousePrefs().flick || !pointerLock.locked || !world || mode !== 'dungeon' || ending || world.riteDraw || overlays.isOpen || isSettingsOpen()) return;
   const turn = flick.move(e.movementX, e.movementY, e.timeStamp, mousePrefs().sensitivity);
   if (!turn) return;
