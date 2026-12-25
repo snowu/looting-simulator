@@ -2188,6 +2188,8 @@ export class World {
 
   /** Monsters winding up or mid-flurry this frame, for `DifficultyDef.maxAttackers`. */
   committed = 0;
+  /** The ones among them you cannot see, for `BLIND_ATTACKERS`. */
+  blindside = 0;
 
   /** True while a raised guard can still turn a blow aside — the renderer's tell. */
   get parryWindow(): boolean {

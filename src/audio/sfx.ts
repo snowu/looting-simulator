@@ -8,7 +8,7 @@ export type SfxName =
   | 'step' | 'swing' | 'hit' | 'crit' | 'hurt' | 'block' | 'door' | 'locked' | 'unlock'
   | 'pickup' | 'gold' | 'chest' | 'break' | 'death' | 'enemyDie' | 'stairs' | 'shoot'
    | 'magic' | 'meteor' | 'study' | 'winded' | 'secret' | 'ui' | 'craft' | 'drink' | 'alert' | 'miss' | 'sell' | 'recall' | 'parry'
-  | 'dodge' | 'squeal' | 'toll' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
+  | 'dodge' | 'danger' | 'squeal' | 'toll' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
 
 export interface PlayOpts {
   volume?: number;
@@ -412,6 +412,11 @@ class AudioEngine {
       case 'alert':
         this.tone(o, 'sawtooth', 160 * r, 220 * r, 0.18, 0.15);
         this.noiseBurst(o, 0.15, 'bandpass', 800, 1400, 0.25, 2);
+        break;
+      // Something drawing back to strike where you are not looking.
+      case 'danger':
+        this.tone(o, 'square', 620 * r, 880 * r, 0.09, 0.16);
+        this.tone(o, 'square', 620 * r, 880 * r, 0.09, 0.14, 0.11);
         break;
       // A quick rush of cloth and air.
       case 'dodge':

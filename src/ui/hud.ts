@@ -1,3 +1,4 @@
+import { dangerSides } from '../world/danger';
 import { flaskMax } from '../systems/healing';
 import { DIR_NAMES, DX, DY, turnLeft, turnRight } from '../core/dir';
 import { OATHS, findOath } from '../data/oaths';
@@ -89,6 +90,8 @@ export class Hud {
    * only place a tile under your feet can be shown from.
    */
   private wardGlow = h('div', { class: 'ward-glow' });
+  /** An edge of the screen lights when a blow is coming from that side. */
+  private danger = { left: h('div', { class: 'danger left' }), right: h('div', { class: 'danger right' }), back: h('div', { class: 'danger back' }) };
   /** Pitch or fire on your own tile: the one tile you cannot see. */
   private footGlow = h('div', { class: 'foot-glow' });
   /**
@@ -140,6 +143,7 @@ export class Hud {
     this.footGlow.hidden = true;
     this.root.append(
       this.wardGlow,
+      ...Object.values(this.danger),
       this.footGlow,
       this.floatsEl,
       this.sigilWrap,
@@ -332,6 +336,8 @@ export class Hud {
     // is the one tile you cannot see. Without a line here the only way to know
     // whether you were still on it was to be parrying and find out.
     const ward = world.anim.ward ? Math.ceil(world.anim.ward.t) : 0;
+    const danger = dangerSides(world);
+    for (const side of ['left', 'right', 'back'] as const) this.danger[side].style.opacity = danger[side].toFixed(2);
     this.wardGlow.hidden = !ward;
     this.wardGlow.classList.toggle('fading', ward > 0 && ward <= 2);
     const foot = world.underfoot();
