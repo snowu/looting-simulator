@@ -512,10 +512,13 @@ class Bot {
       return this.navigate(food.x, food.y);
     }
 
-    // Hurt and unhunted: the floor's campfire, if it is still burning.
-    const fire = hpFrac < 0.6 && !threats.length && !w.floor.enemies.some((e) => e.ai !== 'dead' && e.alert > 0)
+    // Hurt and unhunted: the floor's campfire, if it is still burning. A minute
+    // of trying is the limit: something that notices the bot on one tile and
+    // loses it on the next had it stepping between the two until the run timed out.
+    const fire = hpFrac < 0.6 && w.run.stats.time - (this.fireSince.get(w.run.depth) ?? w.run.stats.time) < 60 && !threats.length && !w.floor.enemies.some((e) => e.ai !== 'dead' && e.alert > 0)
       ? w.floor.props.find((q) => q.kind === 'campfire' && !q.used) : undefined;
     if (fire) {
+      if (!this.fireSince.has(w.run.depth)) this.fireSince.set(w.run.depth, w.run.stats.time);
       const face = dirTo(p.x, p.y, fire.x, fire.y);
       if (face === null) return this.navigate(...this.tileBeside(fire.x, fire.y));
       if (face !== p.facing) this.turnTo(face);
@@ -770,6 +773,9 @@ class Bot {
     }
     return null;
   }
+
+  /** When the bot first headed for each floor's campfire. */
+  private fireSince = new Map<number, number>();
 
   private keys(): string[] { return this.w.run.keys; }
 
