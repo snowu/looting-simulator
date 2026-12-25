@@ -1303,7 +1303,9 @@ function frame(now: number): void {
     const paused = overlays.isOpen || isSettingsOpen() || gate.blocked;
     if (paused) world.retrieve(false);
     // An open overlay needs the cursor back; a touch device never took it.
-    if (paused || touchMode || world.riteDraw) pointerLock.release();
+    // It comes back by itself when the overlay closes.
+    if (paused || touchMode || world.riteDraw) pointerLock.lend();
+    else if (!ending) pointerLock.resume();
     // A trace open into a menu is dropped unpaid, never cast.
     if (paused) closeRiteSurface();
     drawRiteTrace(world);
@@ -1444,6 +1446,9 @@ window.addEventListener('keydown', (e) => {
   }
   const k = e.key.toLowerCase();
   if (ending) return;
+  // Playing from the keyboard takes the mouse too, so a flick works without a
+  // click first. A repeat retries: browsers refuse for a moment after Esc.
+  if ((MOVES[k] || k === ' ' || k === 'shift' || k === 'v') && mousePrefs().flick && !touchMode && !world.riteDraw) pointerLock.request();
   if (MOVES[k]) {
     e.preventDefault();
     if (!e.repeat) world.press(MOVES[k]);
@@ -1493,7 +1498,7 @@ window.addEventListener('keydown', (e) => {
       break;
     case 'x':
       // Hold to trace a rite: the world slows and the pointer draws.
-      if (!e.repeat && !overlays.isOpen && world.beginRiteDraw()) pointerLock.release();
+      if (!e.repeat && !overlays.isOpen && world.beginRiteDraw()) pointerLock.lend();
       break;
     case 'z':
       if (!e.repeat) world.nextSpell();

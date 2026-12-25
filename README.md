@@ -53,7 +53,7 @@ Pick **Normal** or **Hard** in Bleakmere. Progress saves locally in three named 
 | Key | Action |
 |---|---|
 | W / S | Step forward / back |
-| A / D or ← / →, or flick the mouse | Turn. Click the view first for the mouse; Settings has how far to flick, and an off switch |
+| A / D or ← / →, or flick the mouse | Turn. The game takes the mouse when you click the view or press a movement key, and Esc gives it back; Settings has how far to flick, and an off switch |
 | Q / E | Strafe |
 | Space or left click | Attack |
 | Shift or hold right click | Block; raise it as the blow lands to parry |

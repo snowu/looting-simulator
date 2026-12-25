@@ -105,7 +105,7 @@ It opens nothing up: only a parry staggers. *Files: `DODGE_*`, `dodge`, `tryDodg
 
 ## 3. Controls
 
-**Flick to turn** (`src/ui/mouse-turn.ts`): with the mouse captured (click the view), a sideways flick is one 90° turn. It takes 100 pixels of travel within 0.16s; Settings offers 170 and 55, and an off switch. Slow drift, mostly vertical movement and the hand springing back within 0.3s do not turn you. One long sweep can turn you again.
+**Flick to turn** (`src/ui/mouse-turn.ts`): with the mouse captured (click the view, or press a movement, attack, guard or dodge key; it comes back by itself when a menu closes, and Esc frees it), a sideways flick is one 90° turn. It takes 100 pixels of travel within 0.16s; Settings offers 170 and 55, and an off switch. Slow drift, mostly vertical movement and the hand springing back within 0.3s do not turn you. One long sweep can turn you again.
 
 See the README table. In short: W/S step, A/D turn, Q/E strafe, Space attack, Shift block, F interact/eat, T throw, R call your shafts back, V or middle click dodge, G cast your sigil, C cast your selected spell and Z or the wheel select the next, X trace a rite, 1 flask, 2–4 scrolls (identify, recall, flash, backstep), I pack, M map, Esc pause. On touch: drag anywhere to walk and turn (while that finger is out, a second finger dragging sideways strafes that way until it lifts), tap or press the big button for the context action, hold the shield to block.
 
