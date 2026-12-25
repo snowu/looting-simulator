@@ -499,7 +499,7 @@ export class DungeonOverlays {
     const rows: [string, string][] = isTouchMode() ? touchRows : [
       ['W / S', 'Step forward / back'],
       ['A / D  ← →', 'Turn'],
-      ['Flick the mouse', 'Turn left or right. Click the view first; adjust it or switch it off in Settings'],
+      ['Flick the mouse', 'Turn left or right. Adjust it or switch it off in Settings'],
       ['Q / E', 'Strafe left / right'],
       ['Space / LMB', 'Swing — hits harder with stamina above half'],
       ['Shift / RMB', 'Hold to block — raise it as they strike to parry'],

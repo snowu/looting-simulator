@@ -376,7 +376,7 @@ export function openSettings(ctx: SettingsCtx): void {
     }
     paint();
     return h('div', { class: 'touch-prefs' }, h('h3', { style: 'margin-top:10px', text: 'Mouse' }), rows,
-      h('p', { class: 'dim small', text: 'In the dungeon, flick the mouse left or right to turn that way. Click the view first so the game has the mouse. The turn keys always work. Stored on this device.' }));
+      h('p', { class: 'dim small', text: 'In the dungeon, flick the mouse left or right to turn that way. The game takes the mouse when you click the view or press a movement key; Esc gives it back. The turn keys always work. Stored on this device.' }));
   }
 
   const modal = h(

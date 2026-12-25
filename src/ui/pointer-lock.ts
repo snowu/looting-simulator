@@ -6,11 +6,14 @@
  * only works while the mouse is captured here.
  *
  * The browser owns the exit: Esc always lets go, and opening any overlay
- * lets go too, so menus and the HUD stay clickable. Clicking the view locks
- * again. Where the API is missing or refuses (touch devices, iframes
+ * lets go too, so menus and the HUD stay clickable. Closing the overlay takes
+ * the mouse back, and so does clicking the view or pressing a play key. Where the API is missing or refuses (touch devices, iframes
  * without permission), every call is a silent no-op and the cursor stays.
  */
 export class PointerLock {
+  /** An overlay has the mouse and gives it back when it closes. */
+  private lent = false;
+
   constructor(private canvas: HTMLElement) {}
 
   /** Pin the mouse. Call from a click gesture, when play input is live. */
@@ -25,8 +28,22 @@ export class PointerLock {
     }
   }
 
+  /** Let go for an overlay, to be taken back by `resume` once it closes. */
+  lend(): void {
+    if (this.locked) this.lent = true;
+    this.release(true);
+  }
+
+  /** Take the mouse back if an overlay borrowed it. Browsers allow this without a click. */
+  resume(): void {
+    if (!this.lent) return;
+    this.lent = false;
+    this.request();
+  }
+
   /** Let go, if held. */
-  release(): void {
+  release(lending = false): void {
+    if (!lending) this.lent = false;
     if (typeof document === 'undefined') return;
     if (document.pointerLockElement) {
       try {
