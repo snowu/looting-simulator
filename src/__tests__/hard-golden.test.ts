@@ -54,7 +54,7 @@ describe('Hard generation, loot and stats have explicit balance baselines', () =
     const withElites: string[] = [];
     for (let seed = 0; seed < 200; seed++) {
       for (let depth = 1; depth <= 6; depth++) {
-        const f = generateFloor(seed, depth, 'hard');
+        const f = generateFloor(seed, depth, 'hard', false, undefined, { plain: true });
         withElites.push(scrub(f));
         out.push(scrub(demote(f)));
       }

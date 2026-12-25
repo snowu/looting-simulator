@@ -557,6 +557,7 @@ export class DungeonRenderer {
       if (pr.kind === 'fungus') lights.push({ x: tileX(pr.x), y: 0.4, z: tileZ(pr.y), r: 3, color: cachedColor('#40e0c0'), intensity: 0.7 });
       if (pr.kind === 'portal') lights.push({ x: tileX(pr.x), y: 1.2, z: tileZ(pr.y), r: 7, color: cachedColor('#b070ff'), intensity: 1.3 * flick(5) });
       if (pr.kind === 'town_portal') lights.push({ x: tileX(pr.x), y: 1.2, z: tileZ(pr.y), r: 6, color: cachedColor('#70b0ff'), intensity: 1.1 * flick(4) });
+      if (pr.kind === 'campfire' && !pr.used) lights.push({ x: tileX(pr.x), y: 0.8, z: tileZ(pr.y), r: 7.5, color: cachedColor('#ff9a48'), intensity: 1.35 * flick(pr.x * 3 + pr.y) });
       // The colour it throws is the tell you can read from across a room.
       if (pr.kind === 'shrine' && !pr.used) {
         lights.push({ x: tileX(pr.x), y: 1.3, z: tileZ(pr.y), r: 4.5, color: cachedColor(SHRINE_LIGHT[shrineKind(pr)]), intensity: 0.95 });
@@ -792,6 +793,9 @@ export class DungeonRenderer {
           this.place(s, `shrine_${kind}${pr.used ? '_used' : ''}`, wx, 0, wz, 1.9);
           break;
         }
+        case 'campfire':
+          this.place(s, pr.used ? 'campfire_used' : `campfire_${Math.floor(this.time * 6) % 2}`, wx, 0, wz, 1.5);
+          break;
         case 'carving': {
           const def = findRite(pr.rite) ?? rite('meteor');
           this.place(s, pr.used ? def.carvingUsed : def.carving, wx, 0, wz, 1.9);

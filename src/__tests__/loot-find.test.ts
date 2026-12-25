@@ -73,16 +73,19 @@ describe('loot find formula', () => {
     expect(reps.filter((r) => r.outcome === 'timeout')).toHaveLength(0);
     const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     const gold = avg(reps.map((r) => r.gold));
-    const value = avg(reps.map((r) => r.valueKept));
+    // The middle delve, not the mean: one found relic is worth ten packs.
+    const value = [...reps.map((r) => r.valueKept)].sort((a, b) => a - b)[reps.length >> 1];
     const deepest = avg(reps.map((r) => r.deepest));
     const kills = avg(reps.map((r) => r.kills));
     // Material-identity pass: ~610 kept value in this six-seed sample; bands are wide
     // on purpose — they catch breakage, not tuning.
     expect(deepest).toBeGreaterThanOrEqual(2.5);
     expect(gold).toBeGreaterThanOrEqual(20);
-    expect(gold).toBeLessThanOrEqual(400);
+    // 400 until the floors were reshaped (2026-12-25): this sample then banked
+    // 350 with one death in six, and 505 with none.
+    expect(gold).toBeLessThanOrEqual(600);
     expect(value).toBeGreaterThanOrEqual(40);
-    expect(value).toBeLessThanOrEqual(700);
+    expect(value).toBeLessThanOrEqual(1200);
     expect(kills).toBeGreaterThanOrEqual(10);
     expect(reps.filter((r) => r.outcome === 'extracted').length).toBeGreaterThanOrEqual(1);
   }, 120000);

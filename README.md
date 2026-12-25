@@ -66,6 +66,7 @@ Pick **Normal** or **Hard** in Bleakmere. Progress saves locally in three named 
 | 1–4 | Use the quick bar: flask, scrolls and other consumables (drag to reorder) |
 | I / Tab | Pack and gear |
 | M | Map (or click the minimap) |
+| B / N | Walk back to the stairs up / on to the stairs down, over ground you know (any key stops) |
 | Esc | Pause and help |
 
 ![Playing on a phone](docs/screenshots/mobile.png)
