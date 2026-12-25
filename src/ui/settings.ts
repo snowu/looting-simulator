@@ -4,6 +4,7 @@ import { DIFFICULTIES, DIFFICULTY_IDS, difficultyOf } from '../data/difficulty';
 import { audio } from '../audio/sfx';
 import { BRIGHTNESS_MAX, BRIGHTNESS_MIN, applyBrightnessGain, brightness, brightnessToPercent, percentToBrightness } from '../render/brightness';
 import { btn, closeOverlays, h, isTouchMode, mountOverlay } from './dom';
+import { MousePrefs, mousePrefs, setMousePrefs } from './mouse-turn';
 import { TouchPrefs, touchPrefs } from './touch-prefs';
 import { TILT_THRESHOLDS, requestTilt, tiltReading } from './tilt';
 import { BugReportCtx, bugReportPanel } from './bug-report';
@@ -357,6 +358,27 @@ export function openSettings(ctx: SettingsCtx): void {
     );
   }
 
+  /** Flick to turn, for a mouse. Stored on the device like the touch controls. */
+  function mouseBox(): HTMLElement {
+    const rows = h('div', {});
+    const choice = (label: string, on: boolean, patch: Partial<MousePrefs>): HTMLButtonElement => btn(label, () => {
+      audio.play('ui');
+      setMousePrefs(patch);
+      paint();
+    }, on ? 'small primary' : 'small');
+    function paint(): void {
+      const p = mousePrefs();
+      rows.replaceChildren(
+        h('div', { class: 'diff-row' }, h('span', { class: 'small', text: 'Flick to turn' }), choice('On', p.flick, { flick: true }), choice('Off', !p.flick, { flick: false })),
+        ...(p.flick ? [h('div', { class: 'diff-row' }, h('span', { class: 'small', text: 'Flick needed' }),
+          choice('Long', p.sensitivity === 'low', { sensitivity: 'low' }), choice('Medium', p.sensitivity === 'medium', { sensitivity: 'medium' }), choice('Short', p.sensitivity === 'high', { sensitivity: 'high' }))] : []),
+      );
+    }
+    paint();
+    return h('div', { class: 'touch-prefs' }, h('h3', { style: 'margin-top:10px', text: 'Mouse' }), rows,
+      h('p', { class: 'dim small', text: 'In the dungeon, flick the mouse left or right to turn that way. Click the view first so the game has the mouse. The turn keys always work. Stored on this device.' }));
+  }
+
   const modal = h(
     'div',
     { class: 'modal frame gold settings-modal' },
@@ -371,7 +393,7 @@ export function openSettings(ctx: SettingsCtx): void {
     ...(showDifficulty ? [difficultyBox] : []),
     audioBox(),
     displayBox(),
-    ...(isTouchMode() ? [controlsBox()] : []),
+    isTouchMode() ? controlsBox() : mouseBox(),
     h('h3', { style: 'margin-top:10px', text: 'Cloud saves' }),
     h('p', { class: 'dim small', text: 'Optional. Signed out, the game plays exactly as it always has.' }),
     accountBox,

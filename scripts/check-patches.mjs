@@ -17,6 +17,9 @@ const SRC = new URL('../src/data/patches.ts', import.meta.url);
 
 // Commits that must never become patch notes. Short hash -> reason.
 const SKIP = {
+  'd3abd3f': 'PR preview image only',
+  'c9711b1': 'fix to unreleased flick to turn (Patch 138)',
+  '1a0cb30': 'Patch 138 text only',
   '5398521': 'playtest bot only',
   'adf6395': 'PR preview images only',
   '3b603b7': 'Patch 137 text only',

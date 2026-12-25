@@ -1,8 +1,9 @@
 /**
  * Pointer lock while delving: the cursor disappears and the mouse stays
  * pinned to the view, so there is no arrow drifting over the dungeon (or
- * onto the next monitor). The game never aims with the mouse — it only
- * clicks to swing and block — so locking changes nothing but the cursor.
+ * onto the next monitor). The game never aims with the mouse: it clicks to
+ * swing and block, and a sideways flick turns you (`mouse-turn.ts`), which
+ * only works while the mouse is captured here.
  *
  * The browser owns the exit: Esc always lets go, and opening any overlay
  * lets go too, so menus and the HUD stay clickable. Clicking the view locks

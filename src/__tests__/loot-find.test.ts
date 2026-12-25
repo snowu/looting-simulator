@@ -73,8 +73,9 @@ describe('loot find formula', () => {
     expect(reps.filter((r) => r.outcome === 'timeout')).toHaveLength(0);
     const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     const gold = avg(reps.map((r) => r.gold));
-    // The middle delve, not the mean: one found relic is worth ten packs.
-    const value = [...reps.map((r) => r.valueKept)].sort((a, b) => a - b)[reps.length >> 1];
+    // Capped per delve: one found relic is worth ten packs. Not the middle
+    // delve, which is worth nothing whenever four of the six die.
+    const value = avg(reps.map((r) => Math.min(1500, r.valueKept)));
     const deepest = avg(reps.map((r) => r.deepest));
     const kills = avg(reps.map((r) => r.kills));
     // Material-identity pass: ~610 kept value in this six-seed sample; bands are wide

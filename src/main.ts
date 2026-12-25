@@ -32,6 +32,7 @@ import { sideMove, touchPrefs } from './ui/touch-prefs';
 import { TiltStrafe, requestTilt, tiltNeedsPermission } from './ui/tilt';
 import { OrientationGate, landscapeNow } from './ui/orientation-gate';
 import { PointerLock } from './ui/pointer-lock';
+import { FlickTurn, mousePrefs } from './ui/mouse-turn';
 import { GamepadController, type PadContext } from './ui/gamepad';
 import { FULLSCREEN_HELP, fullscreenSupported, isFullscreen, isStandalone, lockLandscape, mountFullscreenButton, wasButtonExit } from './ui/fullscreen';
 import { APP_VERSION, BUILD_ID, markResumeAfterUpdate, newerBuild, reloadToLatest, shouldAttemptReload, takeResumeAfterUpdate } from './ui/update';
@@ -1534,6 +1535,26 @@ canvas.addEventListener('pointerdown', (e) => {
     world.dodge();
   }
   if (e.button === 2) world.setBlock(true);
+});
+// A sideways flick of the captured mouse is one turn. A free cursor never turns you.
+const flick = new FlickTurn();
+// Capturing the mouse makes a jump that can arrive before `pointerlockchange`
+// does, so whichever comes first starts the settling time.
+let mouseCaptured = false;
+function noteCapture(e: Event): void {
+  if (pointerLock.locked === mouseCaptured) return;
+  mouseCaptured = pointerLock.locked;
+  flick.reset(e.timeStamp);
+}
+document.addEventListener('pointerlockchange', noteCapture);
+document.addEventListener('mousemove', (e) => {
+  noteCapture(e);
+  if (!mousePrefs().flick || !pointerLock.locked || !world || mode !== 'dungeon' || ending || world.riteDraw || overlays.isOpen || isSettingsOpen()) return;
+  const turn = flick.move(e.movementX, e.movementY, e.timeStamp, mousePrefs().sensitivity);
+  if (!turn) return;
+  // A tap, not a hold: it queues one turn and lets go.
+  world.press(turn);
+  world.release(turn);
 });
 window.addEventListener('pointerdown', () => audio.unlock());
 window.addEventListener('mouseup', (e) => {

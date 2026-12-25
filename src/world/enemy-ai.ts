@@ -5,6 +5,7 @@
  * Vengeful bursts, and what noise and the Ossuary's restlessness wake.
  * World.update calls updateEnemies.
  */
+import { sideOf } from './danger';
 import { dirOf, DIRS, DX, DY, turnAround } from '../core/dir';
 import { manhattan } from '../core/math';
 import { createRng, hashString } from '../core/rng';
@@ -44,6 +45,10 @@ import * as Vitals from './vitals';
  * again. On the monsters' clock, so Normal's slower tempo stretches it too.
  */
 export const CROWD_WAIT = 0.35;
+/** How many monsters may be winding up at you from outside your view at once. */
+export const BLIND_ATTACKERS = 1;
+/** How much longer a wind-up takes when it begins where you are not looking: time to turn and answer. */
+export const BLIND_TELL = 1.25;
 
 export const GUARD_RANGE = 4;
 
@@ -68,6 +73,7 @@ export function updateEnemies(w: World, dt: number): void {
   const edt = dt / tempo;
   // Who is already swinging at you, for the cap on how many may at once.
   w.committed = w.diff.maxAttackers === Infinity ? 0 : f.enemies.filter((e) => e.ai === 'windup' || (e.comboLeft ?? 0) > 0).length;
+  w.blindside = f.enemies.filter((e) => (e.ai === 'windup' || (e.comboLeft ?? 0) > 0) && sideOf(w, e.x, e.y) !== 'front').length;
   for (const e of f.enemies) {
     if (e.ai === 'dead') {
       const before = e.deadT;
@@ -239,9 +245,12 @@ export function updateEnemies(w: World, dt: number): void {
       if (def.behavior === 'boss' && Boss.kingTurn(w, e, dist)) continue;
       const aligned = (e.x === p.x || e.y === p.y) && sees;
       const ranged = !!def.projectile && (def.behavior === 'ranged' || def.behavior === 'boss');
-      // Normal's crowd rule: past the cap, a monster that could swing holds
+      // The crowd rule: past the cap, a monster that could swing holds
       // its place and waits a beat instead. The King never waits.
-      if (e.attackCd <= 0 && w.committed >= w.diff.maxAttackers && def.behavior !== 'boss' && dist <= (def.range ?? 4) + 2) {
+      // Out of your sight the cap is one: you can turn to meet one blow.
+      const crowded = w.committed >= w.diff.maxAttackers
+        || (w.blindside >= BLIND_ATTACKERS && sideOf(w, e.x, e.y) !== 'front');
+      if (e.attackCd <= 0 && crowded && def.behavior !== 'boss' && dist <= (def.range ?? 4) + 2) {
         e.attackCd = CROWD_WAIT;
         if (dist <= 2) continue;
       }
@@ -303,6 +312,8 @@ export function updateEnemies(w: World, dt: number): void {
 
 export function beginWindup(w: World, e: EnemyState, def: EnemyDef, tx: number, ty: number, minReach = 1): void {
   w.committed++;
+  const blind = sideOf(w, e.x, e.y) !== 'front';
+  if (blind) w.blindside++;
   const d = dirOf(Math.sign(tx - e.x), Math.sign(ty - e.y));
   if (d !== null) e.facing = d;
   // Swinging means the shield is elsewhere: the guard drops tired.
@@ -323,7 +334,8 @@ export function beginWindup(w: World, e: EnemyState, def: EnemyDef, tx: number, 
   delete e.comboLeft;
   delete e.comboT;
   e.ai = 'windup';
-  e.timer = def.windup * move.windup;
+  e.timer = def.windup * move.windup * (blind && def.behavior !== 'boss' ? BLIND_TELL : 1);
+  if (blind) w.sfx('danger', e.x, e.y);
   e.lastSeenX = tx;
   e.lastSeenY = ty;
 }

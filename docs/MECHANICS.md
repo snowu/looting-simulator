@@ -105,6 +105,8 @@ It opens nothing up: only a parry staggers. *Files: `DODGE_*`, `dodge`, `tryDodg
 
 ## 3. Controls
 
+**Flick to turn** (`src/ui/mouse-turn.ts`): with the mouse captured (click the view), a sideways flick is one 90° turn. It takes 100 pixels of travel within 0.16s; Settings offers 170 and 55, and an off switch. Slow drift, mostly vertical movement and the hand springing back within 0.3s do not turn you. One long sweep can turn you again.
+
 See the README table. In short: W/S step, A/D turn, Q/E strafe, Space attack, Shift block, F interact/eat, T throw, R call your shafts back, V or middle click dodge, G cast your sigil, C cast your selected spell and Z or the wheel select the next, X trace a rite, 1 flask, 2–4 scrolls (identify, recall, flash, backstep), I pack, M map, Esc pause. On touch: drag anywhere to walk and turn (while that finger is out, a second finger dragging sideways strafes that way until it lifts), tap or press the big button for the context action, hold the shield to block.
 
 **The one-button action** (tap the view, or the big button) swings at anything in reach and otherwise does whatever **[F]** would. One exception: a loot pile **underfoot never steals the swing while something is alive within 2 tiles**, or within 4 and hunting you. Killing the first of two monsters drops loot on your tile, and without that rule every tap became the loot window instead of a hit on the second one. Doors, stairs and portals still win over the swing, because running is a legitimate answer to a fight. **[F]** is unaffected — looting on the keyboard is always deliberate.
@@ -592,6 +594,18 @@ Eligible monsters independently roll a morsel at `0.28 − 0.024 × (depth − 1
 - **Thieves** (the Goblin Cutpurse, and any *Thieving* elite): a melee blow that gets through (not parried, not blocked, and you survive it) takes one thing from your backpack: a piece of gear whole, or half a stack rounded up. Equipped gear is never at risk. The thief then flees at once, glowing gold so you can chase it in the dark, and the target bar says what it is carrying. It is a chase you can win, but have to work for. It runs at its normal pace (`THIEF_LADEN` is 1: you already outpace a goblin). After a step in your sight it has a **5%** chance to fumble its prize and stand still for **0.7s**. It runs in a panic, not cleverly: any step that isn't towards you, preferring to keep going straight, so it will bolt into a dead end. When it loses you it keeps sprinting for **2s** (`THIEF_BOLT`), then goes to ground, creeping one tile every **1s** (`THIEF_CREEP`) and still glowing. Every 4 steps, up to 3 times, 1–3 coins spill from its purse, leaving a short trail. Kill it and it drops what it took. If it spends **25 seconds** (`THIEF_ESCAPE`) out of your sight, it gets away and the item is gone. Cornered, it fights. It steals once; a thief that is already carrying does not steal again.
 - **Boss:** melee when adjacent, otherwise a three-bolt shadow volley when aligned.
 
+
+### Blows you cannot see
+
+*Files: `src/world/danger.ts`, `src/world/enemy-ai.ts`*
+
+The view covers one side of four, and a guard or parry only answers that side. So for the other three:
+
+- **One at a time:** of the two monsters that may wind up at you at once, only **1** may be out of your view (`BLIND_ATTACKERS`). The King is exempt.
+- **A longer tell:** a wind-up that begins out of your view takes **1.25×** as long (`BLIND_TELL`), and turning mid-swing does not change it. The King is exempt here too.
+- **A warning:** the left, right or bottom (behind you) edge of the screen glows red while such a blow would still hit you, from the start of the wind-up and brighter as it closes. A shot lights its edge from 4 tiles out. A two-note cue plays from that side as the wind-up begins. The glow goes out when you turn to face it or step clear.
+
+Standing still among four skeletons or four goblins on Hard, this takes blows from out of view down by about a third, and damage taken by 21–25%.
 
 ### Attack moves
 
@@ -1695,7 +1709,7 @@ Normal is for someone who wants the dungeon, the loot and the town without the r
 | **Monster tempo** | ×1.3 slower | wind-up, recovery, the gap before the next swing, combo beat, steps, a Gravecaller's chant. The monsters' clock runs slower, so every tell keeps its shape and just lasts longer |
 | **Parry window** | ×1.6 (0.22s → 0.35s) | `parries()` |
 | **Gentle moves** | on | no feints; a combo stops after its first follow-up |
-| **Attackers at once** | 2 (Hard too) | a third monster in reach holds off for a beat instead of winding up. The King never waits. Hard has the same cap: one guard faces one blow, and a third from the flank made a crowd a death sentence |
+| **Attackers at once** | 2 (Hard too) | a third monster in reach holds off for a beat instead of winding up. The King never waits. Hard has the same cap: one guard faces one blow, and a third from the flank made a crowd a death sentence. Only **1** of them may be out of your view: see [Blows you cannot see](#blows-you-cannot-see) |
 | **Block** | +15 points, stamina ×0.7 | added before the 90% shield cap |
 | Your health / healing / stamina regen | ×1.3 / ×1.35 / ×1.25 | |
 | **Resting** | mends to 50% | after 5s unhurt with nothing hunting you, 2% of max health a second, never above half. Lands whole points of health. Eulogy Plate halves it; `playerHealing` does not apply, since this rate is Normal's own |

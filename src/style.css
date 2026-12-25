@@ -250,6 +250,13 @@ body.detail-mode .detail-hide { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ward-glow { animation: none; } }
 
+/* A blow on its way from outside the view: that edge of the screen lights,
+   brighter as it closes. The bottom edge is what is behind you. */
+.danger { position: absolute; pointer-events: none; opacity: 0; }
+.danger.left, .danger.right { inset: 0 auto 0 0; width: 24vw; background: radial-gradient(100% 62% at 0% 50%, #ff3a20f0 0%, #d8201099 30%, #a0100033 62%, transparent 85%); }
+.danger.right { inset: 0 0 0 auto; transform: scaleX(-1); }
+.danger.back { inset: auto 0 0 0; height: 34vh; background: radial-gradient(56% 100% at 50% 100%, #ff3a20f0 0%, #d8201099 30%, #a0100033 62%, transparent 85%); }
+
 /* Pitch or fire on your own tile, which you cannot look down at: dark and
    smouldering while it lies, bright and flickering once it has caught. */
 .status .foot { color: #ff9a50; }
