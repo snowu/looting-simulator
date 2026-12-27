@@ -153,27 +153,32 @@ export function buildLevel(floor: Floor, shared: Shared, ceilingTexture?: string
     );
   };
 
+  /** What lies above and below a tile: ground, roof, and the water where it floods. */
+  const layFlat = (x: number, y: number, roof: string): void => {
+    const cx = tileX(x), cz = tileZ(y);
+    const x0 = cx - half, x1 = cx + half, z0 = cz - half, z1 = cz + half;
+    B(floorTexAt(x, y)).quad([x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [0, 1, 0]);
+    B(roof).quad([x0, WALL_H, z0], [x1, WALL_H, z0], [x1, WALL_H, z1], [x0, WALL_H, z1], [0, -1, 0]);
+    if (biome.flooded) {
+      B('water_catacombs').quad(
+        [x0, 0.018, z0], [x1, 0.018, z0], [x1, 0.018, z1], [x0, 0.018, z1], [0, 1, 0],
+      );
+    }
+  };
+
   for (let y = 0; y < floor.height; y++) {
     for (let x = 0; x < floor.width; x++) {
       const t = tileAt(floor, x, y);
       if (t === WALL) continue;
       const cx = tileX(x), cz = tileZ(y);
-      const x0 = cx - half, x1 = cx + half, z0 = cz - half, z1 = cz + half;
       const stairs = stairsAt(floor, x, y);
       if (stairs) {
         buildStairs(B, biome, cx, cz, stairs.dir, stairs.down, ceiling);
         continue;
       }
 
-      B(floorTexAt(x, y)).quad([x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [0, 1, 0]);
       const set = setAt(x, y);
-      const roof = set ? (set === 'x' ? sets!.capX : sets!.capZ) : ceilingTexAt(x, y);
-      B(roof).quad([x0, WALL_H, z0], [x1, WALL_H, z0], [x1, WALL_H, z1], [x0, WALL_H, z1], [0, -1, 0]);
-      if (biome.flooded) {
-        B('water_catacombs').quad(
-          [x0, 0.018, z0], [x1, 0.018, z0], [x1, 0.018, z1], [x0, 0.018, z1], [0, 1, 0],
-        );
-      }
+      layFlat(x, y, set ? (set === 'x' ? sets!.capX : sets!.capZ) : ceilingTexAt(x, y));
 
       if (t === PILLAR) {
         const p = 0.42 * TILE;
@@ -210,19 +215,17 @@ export function buildLevel(floor: Floor, shared: Shared, ceilingTexture?: string
     }
   }
 
-  // Floor, ceiling and inner walls under each unbroken cracked wall (its box
-  // is added further down, once the static geometry is built).
-  for (const crack of floor.cracks ?? []) {
-    if (crack.broken) continue;
-    const cx = tileX(crack.x), cz = tileZ(crack.y);
-    const x0 = cx - half, x1 = cx + half, z0 = cz - half, z1 = cz + half;
-    B(floorTexAt(crack.x, crack.y)).quad([x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [0, 1, 0]);
-    B(ceilingTexAt(crack.x, crack.y)).quad([x0, WALL_H, z0], [x1, WALL_H, z0], [x1, WALL_H, z1], [x0, WALL_H, z1], [0, -1, 0]);
-    // The walls of the opening it will leave, laid now because the level is
-    // not rebuilt when it breaks. They face into the tile, so while the box
-    // stands they are back faces and never drawn.
+  // Floor, ceiling and inner walls behind each wall that can still open: an
+  // unbroken cracked wall or a hidden door. Both stand as a box of their own
+  // (further down), and the level is not rebuilt when one goes, so what the
+  // opening will show has to be laid now. The walls face into the tile: while
+  // the box stands they are back faces and never drawn.
+  const closed = [...floor.secrets.filter((s) => !s.found), ...(floor.cracks ?? []).filter((c) => !c.broken)];
+  for (const { x, y } of closed) {
+    const cx = tileX(x), cz = tileZ(y);
+    layFlat(x, y, ceilingTexAt(x, y));
     for (const d of DIRS) {
-      const nx = crack.x + DX[d], ny = crack.y + DY[d];
+      const nx = x + DX[d], ny = y + DY[d];
       if (tileAt(floor, nx, ny) !== WALL || secretAtTile(nx, ny) || crackAtTile(nx, ny)) continue;
       wallQuad(wallTexAt(nx, ny, d), cx, cz, d, 0, WALL_H);
     }

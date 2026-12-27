@@ -91,7 +91,7 @@ export class Hud {
    */
   private wardGlow = h('div', { class: 'ward-glow' });
   /** An edge of the screen lights when a blow is coming from that side. */
-  private danger = { left: h('div', { class: 'danger left' }), right: h('div', { class: 'danger right' }), back: h('div', { class: 'danger back' }) };
+  private danger = { left: h('div', { class: 'danger-edge left' }), right: h('div', { class: 'danger-edge right' }), back: h('div', { class: 'danger-edge back' }) };
   /** Pitch or fire on your own tile: the one tile you cannot see. */
   private footGlow = h('div', { class: 'foot-glow' });
   /**
