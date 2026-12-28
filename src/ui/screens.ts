@@ -38,6 +38,7 @@ export function titleScreen(slots: HTMLElement, build = '', account?: HTMLElemen
       h('footer', { class: 'title-footer' },
         h('span', { class: 'title-scene-label', text: `◆  ${scene}` }),
         h('span', { text: 'Sound on. Lights off.' }),
+        h('a', { text: 'More from snowu', attrs: { href: 'https://snowu.github.io/' } }),
         build ? h('span', { class: 'title-build', text: `v${build.replace(/^v/, '')}` }) : null,
       ),
     ),
