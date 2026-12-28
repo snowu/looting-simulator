@@ -17,6 +17,7 @@ const SRC = new URL('../src/data/patches.ts', import.meta.url);
 
 // Commits that must never become patch notes. Short hash -> reason.
 const SKIP = {
+  '4cdf13b': 'link to the other games only',
   '2b2d109': 'PR preview image only',
   'bb30468': 'Patch 142 text only',
   '68a390e': 'PR preview image only',
