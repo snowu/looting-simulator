@@ -595,6 +595,17 @@ Eligible monsters independently roll a morsel at `0.28 − 0.024 × (depth − 1
 - **Boss:** melee when adjacent, otherwise a three-bolt shadow volley when aligned.
 
 
+### How they come at you
+
+*File: `src/world/approach.ts`*
+
+- **The front first:** from a diagonal, a hunting monster takes the way in that you can see.
+- **One at a time round the side:** only **1** may stand against you out of your view (`FLANKERS`), counting one on its way in. The rest hold two tiles off until there is room, so ordinary monsters do not put more than two on you unless you walk into them. Ambushers and the King follow their own rules.
+- **Never without a sign:** before it steps in where you are not looking, a monster stops for **0.7s** (`FLANK_PAUSE`) with a growl from that side. Turn to it and it comes straight in.
+- **Heard:** a hunting monster's steps, or wingbeats, sound from its side within **7** tiles while it is out of view.
+- **Seen:** within **3** tiles, with a clear line to you, it lights that edge of the screen violet. Violet is close; red is a blow coming.
+- **Archers** line up a shot from at least two tiles off, and back away from a near diagonal, not in beside you.
+
 ### Blows you cannot see
 
 *Files: `src/world/danger.ts`, `src/world/enemy-ai.ts`*

@@ -67,3 +67,24 @@ export function dangerSides(w: World): Danger {
   }
   return out;
 }
+
+/** How far off a hunting monster out of view still shows, in tiles. */
+const NEAR = 3;
+
+/**
+ * Monsters hunting you within a few tiles that you are not facing, by side:
+ * 0 for none, brighter as they close. Only ones with a clear line to you, so
+ * it never tells you what is behind a wall.
+ */
+export function nearSides(w: World): Danger {
+  const out: Danger = { left: 0, right: 0, back: 0 };
+  const p = w.player;
+  for (const e of w.floor.enemies) {
+    if (e.ai === 'dead' || e.hp <= 0 || e.lurk || e.alert <= 0) continue;
+    const dist = Math.abs(e.x - p.x) + Math.abs(e.y - p.y);
+    if (dist > NEAR || !w.los(e.x, e.y, p.x, p.y)) continue;
+    const s = sideOf(w, e.x, e.y);
+    if (s !== 'front') out[s] = Math.max(out[s], 1 - (dist - 1) * 0.3);
+  }
+  return out;
+}

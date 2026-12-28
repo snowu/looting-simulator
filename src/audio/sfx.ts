@@ -8,7 +8,7 @@ export type SfxName =
   | 'step' | 'swing' | 'hit' | 'crit' | 'hurt' | 'block' | 'door' | 'locked' | 'unlock'
   | 'pickup' | 'gold' | 'chest' | 'break' | 'death' | 'enemyDie' | 'stairs' | 'shoot'
    | 'magic' | 'meteor' | 'study' | 'winded' | 'secret' | 'ui' | 'craft' | 'drink' | 'alert' | 'miss' | 'sell' | 'recall' | 'parry'
-  | 'dodge' | 'danger' | 'squeal' | 'toll' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
+  | 'dodge' | 'danger' | 'flank' | 'tread' | 'flap' | 'squeal' | 'toll' | 'kingturn' | 'snuff' | 'splash' | 'retrieve' | 'sigil' | 'sigil_land' | 'drip' | 'plop' | 'lava_drop' | 'lava_land' | 'lava_burst';
 
 export interface PlayOpts {
   volume?: number;
@@ -412,6 +412,20 @@ class AudioEngine {
       case 'alert':
         this.tone(o, 'sawtooth', 160 * r, 220 * r, 0.18, 0.15);
         this.noiseBurst(o, 0.15, 'bandpass', 800, 1400, 0.25, 2);
+        break;
+      // Feet that are not yours, and wings.
+      case 'tread':
+        this.noiseBurst(o, 0.1, 'lowpass', 340 * r, 90, 0.5);
+        this.tone(o, 'sine', 78 * r, 48, 0.09, 0.2);
+        break;
+      case 'flap':
+        this.noiseBurst(o, 0.08, 'bandpass', 700 * r, 350, 0.2, 1.4);
+        this.noiseBurst(o, 0.08, 'bandpass', 600 * r, 300, 0.16, 1.4, 0.09);
+        break;
+      // A low growl: it has found a way round you.
+      case 'flank':
+        this.tone(o, 'sawtooth', 96 * r, 62 * r, 0.42, 0.24);
+        this.noiseBurst(o, 0.35, 'bandpass', 320, 180, 0.22, 2);
         break;
       // Something drawing back to strike where you are not looking.
       case 'danger':

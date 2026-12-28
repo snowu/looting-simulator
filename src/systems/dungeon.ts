@@ -209,6 +209,8 @@ export interface EnemyState {
    * without a blow ever landing.
    */
   strikeT?: number;
+  /** Seconds left before it steps in on your blind side (`src/world/approach.ts`). Absent when it is not about to. */
+  flankT?: number;
   /**
    * The attack move it committed to when this wind-up began. **Absent means
    * the plain blow** every creature used to throw, so floors saved before move
