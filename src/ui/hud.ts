@@ -1,4 +1,4 @@
-import { dangerSides } from '../world/danger';
+import { dangerSides, nearSides } from '../world/danger';
 import { flaskMax } from '../systems/healing';
 import { DIR_NAMES, DX, DY, turnLeft, turnRight } from '../core/dir';
 import { OATHS, findOath } from '../data/oaths';
@@ -90,6 +90,8 @@ export class Hud {
    * only place a tile under your feet can be shown from.
    */
   private wardGlow = h('div', { class: 'ward-glow' });
+  /** A violet edge for a hunter close by on that side, under the red. */
+  private near = { left: h('div', { class: 'danger-edge near left' }), right: h('div', { class: 'danger-edge near right' }), back: h('div', { class: 'danger-edge near back' }) };
   /** An edge of the screen lights when a blow is coming from that side. */
   private danger = { left: h('div', { class: 'danger-edge left' }), right: h('div', { class: 'danger-edge right' }), back: h('div', { class: 'danger-edge back' }) };
   /** Pitch or fire on your own tile: the one tile you cannot see. */
@@ -143,6 +145,7 @@ export class Hud {
     this.footGlow.hidden = true;
     this.root.append(
       this.wardGlow,
+      ...Object.values(this.near),
       ...Object.values(this.danger),
       this.footGlow,
       this.floatsEl,
@@ -337,7 +340,12 @@ export class Hud {
     // whether you were still on it was to be parrying and find out.
     const ward = world.anim.ward ? Math.ceil(world.anim.ward.t) : 0;
     const danger = dangerSides(world);
-    for (const side of ['left', 'right', 'back'] as const) this.danger[side].style.opacity = danger[side].toFixed(2);
+    const near = nearSides(world);
+    for (const side of ['left', 'right', 'back'] as const) {
+      this.danger[side].style.opacity = danger[side].toFixed(2);
+      // The red takes over from the violet, never adds to it.
+      this.near[side].style.opacity = danger[side] ? '0' : near[side].toFixed(2);
+    }
     this.wardGlow.hidden = !ward;
     this.wardGlow.classList.toggle('fading', ward > 0 && ward <= 2);
     const foot = world.underfoot();

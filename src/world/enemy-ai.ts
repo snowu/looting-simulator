@@ -5,6 +5,7 @@
  * Vengeful bursts, and what noise and the Ossuary's restlessness wake.
  * World.update calls updateEnemies.
  */
+import { closeIn, tread } from './approach';
 import { sideOf } from './danger';
 import { dirOf, DIRS, DX, DY, turnAround } from '../core/dir';
 import { manhattan } from '../core/math';
@@ -279,18 +280,27 @@ export function updateEnemies(w: World, dt: number): void {
         continue;
       }
       if (def.behavior === 'ranged' && sees && dist <= (def.range ?? 4)) {
-        // Sidestep to line up a shot.
-        const line = DIRS.map((d) => [e.x + DX[d], e.y + DY[d]] as [number, number]).find(
-          ([x, y]) => canStep(w, e, x, y) && (x === p.x || y === p.y) && w.los(x, y, p.x, p.y),
-        );
+        // Sidestep to line up a shot, but never into your arms: from a near
+        // diagonal the line was a tile against you, and the archer hopped on
+        // and off it for ever. There it backs off to find a longer one.
+        const steps = DIRS.map((d) => [e.x + DX[d], e.y + DY[d]] as [number, number]).filter(([x, y]) => canStep(w, e, x, y));
+        const line = steps.find(([x, y]) => (x === p.x || y === p.y) && manhattan(x, y, p.x, p.y) > 1 && w.los(x, y, p.x, p.y))
+          ?? (dist === 2 && !aligned ? steps.find(([x, y]) => manhattan(x, y, p.x, p.y) > dist) : undefined);
         if (line) stepEnemy(w, e, line[0], line[1]);
+        else if (dist === 2 && !aligned) {
+          const next = pathStep(w, e, p.x, p.y);
+          const step = next && closeIn(w, e, def, next, edt);
+          if (step) stepEnemy(w, e, step[0], step[1]);
+        }
         continue;
       }
       const tx = sees ? p.x : e.lastSeenX;
       const ty = sees ? p.y : e.lastSeenY;
       const next = pathStep(w, e, tx, ty);
-      if (next) stepEnemy(w, e, next[0], next[1]);
-      else if (!sees && e.x === e.lastSeenX && e.y === e.lastSeenY) e.alert = 0;
+      if (next) {
+        const step = closeIn(w, e, def, next, edt);
+        if (step) stepEnemy(w, e, step[0], step[1]);
+      } else if (!sees && e.x === e.lastSeenX && e.y === e.lastSeenY) e.alert = 0;
       continue;
     }
 
@@ -503,6 +513,7 @@ export function stepEnemy(w: World, e: EnemyState, x: number, y: number): void {
   const trap = trapAt(w.floor, x, y);
   if (trap && trap.armed) Traps.springTrap(w, trap, e);
   stepOnto(w, e);
+  tread(w, e, enemyDef(e.def));
 }
 
 /**

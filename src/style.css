@@ -256,6 +256,10 @@ body.detail-mode .detail-hide { display: none; }
 .danger-edge.left, .danger-edge.right { inset: 0 auto 0 0; width: 24vw; background: radial-gradient(100% 62% at 0% 50%, #ff3a20f0 0%, #d8201099 30%, #a0100033 62%, transparent 85%); }
 .danger-edge.right { inset: 0 0 0 auto; transform: scaleX(-1); }
 .danger-edge.back { inset: auto 0 0 0; height: 34vh; background: radial-gradient(56% 100% at 50% 100%, #ff3a20f0 0%, #d8201099 30%, #a0100033 62%, transparent 85%); }
+/* Something hunting you is close on that side, but not swinging yet. Violet, because torchlight is amber. */
+.danger-edge.near { transition: opacity 0.2s; }
+.danger-edge.near.left, .danger-edge.near.right { width: 16vw; background: radial-gradient(100% 55% at 0% 50%, #b48cffe0 0%, #7a4ce080 35%, transparent 80%); }
+.danger-edge.near.back { height: 26vh; background: radial-gradient(48% 100% at 50% 100%, #b48cffe0 0%, #7a4ce080 40%, transparent 85%); }
 
 /* Pitch or fire on your own tile, which you cannot look down at: dark and
    smouldering while it lies, bright and flickering once it has caught. */
